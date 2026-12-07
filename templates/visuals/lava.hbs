@@ -1,0 +1,102 @@
+<p class="hint">{{localize "VISUAL_REGIONS.Lava.Hint"}}</p>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.Lava.Flow"}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.Inlet"}}</label>
+    <div class="form-fields"><select name="system.inlet">{{#each inlets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.InletHint"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.InletCoordinates"}}</label>
+    <div class="form-fields">
+      <input type="number" name="system.inletX" value="{{visual.inletX}}" step="1" aria-label="X">
+      <input type="number" name="system.inletY" value="{{visual.inletY}}" step="1" aria-label="Y">
+    </div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.inletCoordinates"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.Reverse"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.reverseFlow" {{checked visual.reverseFlow}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.reverseFlow"}}</p>
+  </div>
+  {{#each flowControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.Lava.Material"}}</legend>
+  <p class="hint">{{localize "VISUAL_REGIONS.Lava.PlateHint"}}</p>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.CrustColor"}}</label>
+    <div class="form-fields"><color-picker name="system.crustColor" value="{{visual.crustColor}}"></color-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.crustColor"}}</p>
+  </div>
+  {{#each materialControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.TextureEnabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.rockTextureEnabled" {{checked visual.rockTextureEnabled}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.rockTextureEnabled"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.Texture"}}</label>
+    <div class="form-fields"><file-picker name="system.rockTexture" type="image" value="{{visual.rockTexture}}"></file-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.rockTexture"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.textureScale"}}</label>
+    <div class="form-fields"><input type="number" name="system.textureScale" value="{{visual.textureScale}}" min="0.25" max="20" step="0.25"></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.textureScale"}}</p>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.Lava.Liquid"}}</legend>
+  <p class="hint">{{localize "VISUAL_REGIONS.Lava.LiquidHint"}}</p>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.LiquidLowColor"}}</label>
+    <div class="form-fields"><color-picker name="system.color" value="{{visual.color}}"></color-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.color"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.HighlightColor"}}</label>
+    <div class="form-fields"><color-picker name="system.highlightColor" value="{{visual.highlightColor}}"></color-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.highlightColor"}}</p>
+  </div>
+  {{#each liquidControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.Lava.Sparks"}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.SparksEnabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.sparksEnabled" {{checked visual.sparksEnabled}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.sparksEnabled"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Lava.sparksDensity"}}</label>
+    <div class="form-fields"><input type="number" name="system.sparksDensity" value="{{visual.sparksDensity}}" min="0" max="10" step="0.1"></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Lava.Help.sparksDensity"}}</p>
+  </div>
+  <p class="hint">{{localize "VISUAL_REGIONS.Lava.OrderHint"}}</p>
+</fieldset>
+{{#if showLavaDebug}}
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Lava.Debug"}}</label>
+  <div class="form-fields"><input type="checkbox" name="system.debugFlow" {{checked visual.debugFlow}}></div>
+  <p class="hint">{{localize "VISUAL_REGIONS.Lava.DebugHint"}}</p>
+</div>
+{{/if}}

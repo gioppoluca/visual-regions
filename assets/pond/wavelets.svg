@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
+<g transform="translate(48 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.0000">
+<path d="M -32 2.000 Q 0 16.000 32 2.000" stroke-width="1.7"/>
+<path d="M -24 11.000 Q 0 20.000 24 11.000" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(144 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.3331">
+<path d="M -32 1.467 Q 0 15.467 32 1.467" stroke-width="1.7"/>
+<path d="M -24 10.467 Q 0 19.467 24 10.467" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(240 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.5327">
+<path d="M -32 0.933 Q 0 14.933 32 0.933" stroke-width="1.7"/>
+<path d="M -24 9.933 Q 0 18.933 24 9.933" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(336 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.6894">
+<path d="M -32 0.400 Q 0 14.400 32 0.400" stroke-width="1.7"/>
+<path d="M -24 9.400 Q 0 18.400 24 9.400" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(48 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.8124">
+<path d="M -32 -0.133 Q 0 13.867 32 -0.133" stroke-width="1.7"/>
+<path d="M -24 8.867 Q 0 17.867 24 8.867" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(144 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9042">
+<path d="M -32 -0.667 Q 0 13.333 32 -0.667" stroke-width="1.7"/>
+<path d="M -24 8.333 Q 0 17.333 24 8.333" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(240 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9655">
+<path d="M -32 -1.200 Q 0 12.800 32 -1.200" stroke-width="1.7"/>
+<path d="M -24 7.800 Q 0 16.800 24 7.800" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(336 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9962">
+<path d="M -32 -1.733 Q 0 12.267 32 -1.733" stroke-width="1.7"/>
+<path d="M -24 7.267 Q 0 16.267 24 7.267" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(48 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9962">
+<path d="M -32 -2.267 Q 0 11.733 32 -2.267" stroke-width="1.7"/>
+<path d="M -24 6.733 Q 0 15.733 24 6.733" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(144 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9655">
+<path d="M -32 -2.800 Q 0 11.200 32 -2.800" stroke-width="1.7"/>
+<path d="M -24 6.200 Q 0 15.200 24 6.200" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(240 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9042">
+<path d="M -32 -3.333 Q 0 10.667 32 -3.333" stroke-width="1.7"/>
+<path d="M -24 5.667 Q 0 14.667 24 5.667" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(336 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.8124">
+<path d="M -32 -3.867 Q 0 10.133 32 -3.867" stroke-width="1.7"/>
+<path d="M -24 5.133 Q 0 14.133 24 5.133" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(48 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.6894">
+<path d="M -32 -4.400 Q 0 9.600 32 -4.400" stroke-width="1.7"/>
+<path d="M -24 4.600 Q 0 13.600 24 4.600" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(144 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.5327">
+<path d="M -32 -4.933 Q 0 9.067 32 -4.933" stroke-width="1.7"/>
+<path d="M -24 4.067 Q 0 13.067 24 4.067" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(240 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.3331">
+<path d="M -32 -5.467 Q 0 8.533 32 -5.467" stroke-width="1.7"/>
+<path d="M -24 3.533 Q 0 12.533 24 3.533" stroke-width="0.8" opacity="0.35"/>
+</g>
+<g transform="translate(336 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.0000">
+<path d="M -32 -6.000 Q 0 8.000 32 -6.000" stroke-width="1.7"/>
+<path d="M -24 3.000 Q 0 12.000 24 3.000" stroke-width="0.8" opacity="0.35"/>
+</g>
+</svg>

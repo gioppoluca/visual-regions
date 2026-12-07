@@ -1,0 +1,49 @@
+<p class="hint">{{localize "VISUAL_REGIONS.Types.Pond.Description"}}</p>
+<p class="hint">{{localize "VISUAL_REGIONS.Pond.DepthHint"}}</p>
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Pond.Speed"}}</label>
+  <div class="form-fields"><input type="number" name="system.waterSpeed" value="{{visual.waterSpeed}}" min="0" max="2" step="0.05"></div>
+</div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.TextureEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.waterTextureEnabled" {{checked visual.waterTextureEnabled}}></div></div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.CausticsEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.causticsEnabled" {{checked visual.causticsEnabled}}></div></div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.WaterTexture"}}</label><div class="form-fields"><file-picker name="system.waterTexture" type="image" value="{{visual.waterTexture}}"></file-picker></div></div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.TextureScale"}}</label><div class="form-fields"><input type="number" name="system.waterTextureScale" value="{{visual.waterTextureScale}}" min="0.25" max="50" step="0.25"></div></div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.Distortion"}}</label><div class="form-fields"><input type="number" name="system.waterDistortion" value="{{visual.waterDistortion}}" min="0" max="2" step="0.05"></div></div>
+<div class="form-group"><label>{{localize "VISUAL_REGIONS.Pond.CausticsStrength"}}</label><div class="form-fields"><input type="number" name="system.causticsStrength" value="{{visual.causticsStrength}}" min="0" max="1" step="0.05"></div></div>
+<p class="hint">{{localize "VISUAL_REGIONS.Pond.TextureHint"}}</p>
+{{#each pondGroups}}
+<details>
+  <summary><strong>{{localize label}}</strong></summary>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Pond.Enabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="{{Enabled.name}}" {{checked Enabled.value}}></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Fields.Color"}}</label>
+    <div class="form-fields"><color-picker name="{{Color.name}}" value="{{Color.value}}"></color-picker></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Pond.Density"}}</label>
+    <div class="form-fields"><input type="number" name="{{Density.name}}" value="{{Density.value}}" min="0" max="20" step="0.1"></div>
+    <p class="hint">{{localize densityHint}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Pond.MinSize"}}</label>
+    <div class="form-fields"><input type="number" name="{{MinSize.name}}" value="{{MinSize.value}}" min="4" max="512" step="1"></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Pond.MaxSize"}}</label>
+    <div class="form-fields"><input type="number" name="{{MaxSize.name}}" value="{{MaxSize.value}}" min="4" max="512" step="1"></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Pond.Texture"}}</label>
+    <div class="form-fields"><file-picker name="{{Texture.name}}" type="image" value="{{Texture.value}}"></file-picker></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Atlas.Rows"}}</label>
+    <div class="form-fields"><input type="number" name="{{Rows.name}}" value="{{Rows.value}}" min="1" max="64" step="1"></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.Atlas.Hint"}}</p>
+  </div>
+</details>
+{{/each}}
+<p class="hint">{{localize "VISUAL_REGIONS.Pond.SizeHint"}}</p>

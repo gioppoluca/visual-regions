@@ -1,0 +1,232 @@
+{
+  "VISUAL_REGIONS": {
+    "Fields": {
+      "Name": "Nome",
+      "Disabled": "Disabilitato",
+      "Color": "Colore",
+      "Opacity": "Opacità",
+      "SurfaceAboveTokens": "Superficie sopra i token",
+      "ParticlesAboveTokens": "Particelle sopra i token",
+      "TokenOrderHint": "Non selezionato = sotto i token. Vale alla stessa quota: si usa il limite inferiore della Region, oppure 0 se illimitato. L’ordine delle particelle vale per i tipi che le utilizzano."
+    },
+    "Types": {
+      "Solid": {
+        "Name": "Superficie uniforme",
+        "Description": "Una superficie colorata che segue la Region, inclusi i buchi. Implementazione di riferimento per nuovi tipi di visuale."
+      },
+      "AcidPool": {
+        "Name": "Pozza di acido",
+        "Description": "Liquido animato e bolle opzionali che esplodono, ritagliati rigorosamente sulla Region e sui suoi buchi."
+      },
+      "Pond": {
+        "Name": "Stagno",
+        "Description": "Acqua con texture, distorsione locale e caustiche opzionali, ondine di riva, cerchi sparsi e gruppi indipendenti di fauna e vegetazione."
+      },
+      "Quicksand": {
+        "Name": "Sabbie mobili",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "River": {
+        "Name": "Fiume",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "Lava": {
+        "Name": "Lava",
+        "Description": "Lava incandescente con crosta in movimento lungo le linee centrali della regione e lapilli opzionali."
+      },
+      "Mud": {
+        "Name": "Fango",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "Shore": {
+        "Name": "Riva",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "Mist": {
+        "Name": "Nebbia",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "Thorns": {
+        "Name": "Rovi",
+        "Description": "Tipo provvisorio di sviluppo: al momento visualizza la stessa superficie uniforme di Solid."
+      },
+      "Insects": {
+        "Name": "Insetti",
+        "Description": "Un tappeto brulicante di dieci specie striscianti indipendenti, con colori naturali."
+      }
+    },
+    "Settings": {
+      "Debug": {
+        "Name": "Log di debug",
+        "Hint": "Mostra i messaggi del ciclo di vita di Visual Regions nella console del browser."
+      },
+      "DeveloperMode": {
+        "Name": "Modalità sviluppatore",
+        "Hint": "Abilita i behavior visuali di sviluppo per tutti i client di questo mondo. Disattivata per default. La configurazione dei behavior viene conservata."
+      }
+    },
+    "DeveloperOnlyHint": "Behavior di sviluppo: viene visualizzato solo con la Modalità sviluppatore attiva. Resta valido anche il controllo Disabilitato del behavior.",
+    "AcidPool": {
+      "Bubbles": "Abilita bolle",
+      "BubbleColor": "Colore delle bolle",
+      "MinSize": "Dimensione minima bolle (px)",
+      "MaxSize": "Dimensione massima bolle (px)",
+      "SizeHint": "La dimensione indica il fotogramma quadrato completo in pixel di scena, inclusi i margini trasparenti.",
+      "Density": "Densità delle bolle",
+      "DensityHint": "Esplosioni al secondo per quadretto di area della Region; 0 disabilita l’emissione. Limite: 300 bolle simultanee e 300 esplosioni/secondo per pozza.",
+      "InvalidSizes": "La dimensione minima delle bolle non può superare quella massima."
+    },
+    "Atlas": {
+      "Path": "Sprite sheet delle bolle",
+      "Rows": "Righe della sprite sheet",
+      "Hint": "Sempre 4 colonne e N righe. Fotogrammi quadrati: altezza = larghezza / 4 × righe. Esempio: larghezza 1024, 6 righe → altezza 1536.",
+      "InvalidRows": "Le righe della sprite sheet devono essere un intero positivo.",
+      "InvalidDimensions": "Sprite sheet 4×{rows} non valida: {width}×{height}; altezza attesa {expected}."
+    },
+    "Pond": {
+      "Fish": "Pesciolini",
+      "Insects": "Piccoli insetti",
+      "Plants": "Piante lacustri",
+      "Shore": "Sassi della riva",
+      "Speed": "Velocità dell’acqua",
+      "Enabled": "Abilita questo gruppo",
+      "Density": "Densità",
+      "Texture": "Sprite sheet",
+      "DepthHint": "I pesci sono sotto l’acqua e ne seguono l’ordine rispetto ai token. Insetti, piante, Typha e sassi restano sopra l’acqua: se l’acqua è sopra i token, la seguono. Opacità acqua 1 nasconde i pesci. Piante, Typha e sassi possono attraversare il bordo.",
+      "AreaDensityHint": "Sprite persistenti per quadretto di area, non nascite al secondo. Limite: 256 per gruppo.",
+      "BoundaryDensityHint": "Sprite persistenti per lunghezza di griglia del perimetro, inclusi i bordi dei buchi. Limite: 256 per gruppo.",
+      "SizeHint": "Dimensioni del fotogramma quadrato completo in pixel di scena, inclusi i margini trasparenti. Il tint bianco conserva i colori dei sassi e della Typha. Ogni gruppo ha impostazioni indipendenti.",
+      "InvalidSizes": "La dimensione minima non può superare quella massima per {group}.",
+      "MinSize": "Dimensione minima (px)",
+      "MaxSize": "Dimensione massima (px)",
+      "Opacity": "Opacità dell’acqua",
+      "Typha": "Macchie di Typha latifolia",
+      "Wavelets": "Piccole onde di riva",
+      "WaterRings": "Cerchi sparsi nell’acqua",
+      "WaveletsDensityHint": "Punti di eventi indipendenti per lunghezza di griglia del perimetro. Le creste seguono il bordo e sono arretrate e ritagliate all’interno dell’acqua.",
+      "RingsDensityHint": "Punti di eventi indipendenti per quadretto di area; il centro cambia dopo ogni evento.",
+      "TextureEnabled": "Abilita texture di fondo",
+      "CausticsEnabled": "Abilita caustiche",
+      "WaterTexture": "Texture tileable dell’acqua",
+      "TextureScale": "Dimensione ripetizione texture (unità di griglia)",
+      "Distortion": "Distorsione locale",
+      "CausticsStrength": "Intensità delle caustiche",
+      "TextureHint": "La texture si ripete in coordinate di scena con fusione delle giunzioni. Il colore applica un tint all’immagine. La distorsione anima la rifrazione locale; le caustiche sono un effetto luminoso procedurale opzionale, non una simulazione fisica con ray tracing."
+    },
+    "Insects": {
+      "Hint": "Creature striscianti con colori propri, senza tint. Ogni specie è indipendente. La densità è per quadretto; le dimensioni sono pixel del fotogramma su griglia da 100 px, adattati alla griglia della scena. Quattro colonne fisse e righe configurabili per gli atlas personalizzati. Il limite totale viene ripartito proporzionalmente tra le specie.",
+      "MaxParticles": "Massimo particelle (questo behaviour)",
+      "MovementSpeed": "Moltiplicatore velocità di movimento",
+      "Life": "Vita: minima / massima (secondi)",
+      "MinLife": "Durata minima",
+      "MaxLife": "Durata massima",
+      "EscapeDuration": "Durata fuga (secondi)",
+      "EscapeHint": "La nascita avviene sempre dentro la regione, esclusi i fori. Superato un qualsiasi bordo, gli insetti svaniscono e rinascono dentro. Zero termina immediatamente la vita. La fuga è limitata anche a circa un quarto di quadretto.",
+      "Enabled": "Abilita specie",
+      "Density": "Densità per quadretto",
+      "MinSize": "Dimensione minima fotogramma (px su griglia 100 px)",
+      "MaxSize": "Dimensione massima fotogramma (px su griglia 100 px)",
+      "Rows": "Righe sprite sheet (4 colonne)",
+      "Texture": "Sprite sheet animata",
+      "InvalidLife": "La durata minima non può superare la durata massima.",
+      "InvalidSizes": "La dimensione minima non può superare la massima: {species}.",
+      "Species": {
+        "spiders": "Ragni",
+        "cockroaches": "Scarafaggi",
+        "beetles": "Scarabei",
+        "scorpions": "Scorpioni",
+        "worms": "Lombrichi",
+        "ants": "Formiche",
+        "centipedes": "Centopiedi",
+        "maggots": "Larve",
+        "woodlice": "Onischi",
+        "crickets": "Grilli"
+      },
+      "SizeHint": "Ogni insetto riceve una dimensione casuale tra il minimo e il massimo della propria specie, scelta nuovamente a ogni rinascita. Per una variazione più evidente prova, ad esempio, 12–36. Minimo e massimo uguali producono dimensioni uniformi."
+    },
+    "Lava": {
+      "Hint": "Placche persistenti che scorrono lungo la regione, sopra un liquido Perlin a due colori. Le placche escono dal perimetro senza dissolvenze o riavvii ciclici. Scale e velocità usano i quadretti della scena.",
+      "Flow": "Direttrice e movimento",
+      "Inlet": "Ingresso del flusso",
+      "InletHint": "Seleziona il terminale più vicino al lato indicato o alle coordinate personalizzate. Automatico preferisce il lato sinistro. Ogni parte separata ha un proprio ingresso. Nei circuiti il flusso si divide e si ricongiunge; nelle forme simmetriche il verso non è deducibile dalla geometria.",
+      "InletCoordinates": "Ingresso personalizzato: X / Y di scena (pixel)",
+      "Reverse": "Inverti verso",
+      "flowSpeed": "Velocità di scorrimento (quadretti/secondo)",
+      "bankSlowdown": "Rallentamento del liquido alle sponde (0–1)",
+      "Material": "Crosta e placche persistenti",
+      "HighlightColor": "Colore 2 del liquido: zone più calde",
+      "CrustColor": "Colore della crosta",
+      "crustScale": "Scala delle placche (quadretti)",
+      "crustCoverage": "Quantità di crosta (0–1)",
+      "turbulence": "Deformazione statica delle placche",
+      "boilSpeed": "Velocità di evoluzione del liquido Perlin",
+      "bankWidth": "Larghezza bordo raffreddato (quadretti)",
+      "emission": "Intensità incandescenza (senza luci di scena)",
+      "TextureEnabled": "Usa texture personalizzata per la crosta",
+      "Texture": "Texture tileable della crosta (opzionale)",
+      "textureScale": "Dimensione ripetizione immagine (quadretti)",
+      "Sparks": "Lapilli opzionali",
+      "SparksEnabled": "Abilita lapilli",
+      "sparksDensity": "Densità lapilli per quadretto",
+      "OrderHint": "I lapilli restano sopra la lava: se la superficie è sopra i token, la seguono anche i lapilli. Sono ritagliati alla regione; massimo 256 per behaviour.",
+      "Debug": "Mostra linee centrali e frecce (developer)",
+      "DebugHint": "Visibile soltanto ai GM con developer mode attivo: ciano = scheletro, giallo = verso del flusso, verde = ingresso di riferimento. Le linee sono approssimate nelle forme non rettangolari.",
+      "Inlets": {
+        "auto": "Automatico",
+        "left": "Da sinistra",
+        "right": "Da destra",
+        "top": "Dall’alto",
+        "bottom": "Dal basso",
+        "custom": "Coordinate personalizzate"
+      },
+      "Help": {
+        "opacity": "Trasparenza complessiva della superficie e dei lapilli: 1 = opaco, 0 = invisibile. Non cambia la quantità di crosta.",
+        "surfaceAboveTokens": "Disegna la lava sopra i token alla stessa elevazione. Se attivo, anche i lapilli restano sopra i token.",
+        "particlesAboveTokens": "Con la superficie sotto i token, permette di mettere soltanto i lapilli sopra. Se la superficie è sopra, i lapilli la seguono comunque.",
+        "inletCoordinates": "Usate soltanto scegliendo Coordinate personalizzate. Sono pixel di scena, non coordinate dello schermo: viene selezionato il terminale dello scheletro più vicino al punto X/Y.",
+        "reverseFlow": "Inverte il movimento da questo momento, senza riavviare o dissolvere le placche. Nei rami trasforma la divergenza in convergenza.",
+        "flowSpeed": "Velocità delle placche lungo il canale, in quadretti al secondo. 0 le ferma; 0,2 corrisponde a circa un quadretto ogni 5 secondi. Le placche mantengono la loro identità fino all’uscita dal perimetro.",
+        "bankSlowdown": "Rallenta soltanto il liquido Perlin vicino alle sponde raffreddate: 0 = nessun rallentamento, 1 = massimo. Le placche hanno velocità uniforme per evitare che vengano stirate o si dissolvano.",
+        "crustScale": "Dimensione indicativa delle placche in quadretti. Aumenta per placche più grandi e meno numerose; diminuisci per frammenti più piccoli. Non controlla il dettaglio dell’immagine opzionale.",
+        "crustCoverage": "Aumentando il valore, cresce la crosta e si restringe lo spazio di liquido fra le placche. È un controllo artistico 0–1, non una percentuale esatta di superficie.",
+        "gapVariation": "Varia localmente la larghezza e la frastagliatura delle fessure. 0 = più uniforme; 1 = fessure più irregolari, con strettoie e allargamenti. La variazione viaggia con le placche, senza animarne la forma.",
+        "turbulence": "Deforma in modo statico le sagome delle placche: valori maggiori producono contorni più ondulati e irregolari. Non è una velocità e non fa cambiare forma alle placche nel tempo.",
+        "bankWidth": "Spessore del bordo laterale raffreddato, in quadretti. 0 lo disattiva; 0,2 equivale a un quinto di quadretto. Le estremità dei canali sono considerate aperture di ingresso/uscita.",
+        "crustColor": "Colore delle placche scure. Con una texture caricata viene moltiplicato per il dettaglio dell’immagine: colori quasi neri possono rendere poco visibile la texture.",
+        "rockTextureEnabled": "Abilita il dettaglio di un’immagine sulla crosta. Serve anche scegliere un file valido nel campo successivo. Senza questa opzione o senza immagine, la scala della texture non ha effetto.",
+        "rockTexture": "Immagine tileable opzionale, preferibilmente in grigi o con colori neutri. Aggiunge dettaglio alle placche e scorre con esse; non disegna le sagome e non cambia il liquido.",
+        "textureScale": "L’immagine intera si ripete ogni N quadretti lungo e attraverso il canale: 1 = dettaglio più fitto, 4 = più grande. Agisce SOLO con texture abilitata e immagine caricata; non cambia la dimensione delle placche.",
+        "color": "Primo estremo del gradiente del liquido, usato nelle zone più fredde del rumore Perlin. Non è il colore della crosta.",
+        "highlightColor": "Secondo estremo del gradiente Perlin, usato nelle zone più calde. Più differisce dal primo colore, più si distinguono i movimenti interni. È usato anche per i lapilli.",
+        "liquidScale": "Dimensione delle chiazze di temperatura del liquido, in quadretti. Valori alti producono masse ampie, valori bassi dettaglio fine. È indipendente dalla scala delle placche.",
+        "liquidContrast": "Quanto si distinguono i due colori del gradiente. 0 = una tinta intermedia quasi uniforme; valori più alti separano maggiormente le zone calde e fredde.",
+        "boilSpeed": "Velocità con cui cambia il rumore Perlin del liquido. 0 ferma l’evoluzione interna, ma il liquido può ancora scorrere. Non modifica le sagome della crosta.",
+        "emission": "Luminosità del liquido colorato. Valori alti possono saturare i colori; non genera luci di scena né bloom e non sostituisce i due colori del gradiente.",
+        "sparksEnabled": "Aggiunge piccoli lapilli con posizione, dimensione e durata casuali. Soltanto questi elementi hanno una vita breve e una dissolvenza: le placche no.",
+        "sparksDensity": "Numero indicativo di lapilli contemporanei per quadretto di area. 0 non ne crea; il totale è limitato a 256 per behaviour."
+      },
+      "Liquid": "Lava liquida e gradiente Perlin",
+      "LiquidHint": "Il liquido sottostante è visibile fra le placche. Le sue variazioni di temperatura e colore sono indipendenti dalla forma della crosta.",
+      "PlateHint": "Ogni placca mantiene la propria forma nel materiale e viene trasportata fino all’uscita. Si adatta alle curve del canale; incroci e circuiti possono mostrare raccordi locali.",
+      "LiquidLowColor": "Colore 1 del liquido: zone più fredde",
+      "gapVariation": "Irregolarità delle fessure (0–1)",
+      "liquidScale": "Scala delle chiazze Perlin (quadretti)",
+      "liquidContrast": "Contrasto del gradiente Perlin"
+    }
+  },
+  "TYPES": {
+    "RegionBehavior": {
+      "visual-regions.solid": "Visual: Superficie uniforme",
+      "visual-regions.acidPool": "Visual: Pozza di acido",
+      "visual-regions.pond": "Visual: Stagno",
+      "visual-regions.quicksand": "Visual: Sabbie mobili",
+      "visual-regions.river": "Visual: Fiume",
+      "visual-regions.lava": "Visual: Lava",
+      "visual-regions.mud": "Visual: Fango",
+      "visual-regions.shore": "Visual: Riva",
+      "visual-regions.mist": "Visual: Nebbia",
+      "visual-regions.thorns": "Visual: Rovi",
+      "visual-regions.insects": "Visual: Insetti"
+    }
+  }
+}

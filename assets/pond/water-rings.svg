@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
+<g transform="translate(48 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.0000">
+<ellipse rx="3.000" ry="2.910" stroke-width="1.5"/>
+</g>
+<g transform="translate(144 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.3331">
+<ellipse rx="5.400" ry="5.238" stroke-width="1.5"/>
+</g>
+<g transform="translate(240 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.5327">
+<ellipse rx="7.800" ry="7.566" stroke-width="1.5"/>
+</g>
+<g transform="translate(336 48)" fill="none" stroke="white" stroke-linecap="round" opacity="0.6894">
+<ellipse rx="10.200" ry="9.894" stroke-width="1.5"/>
+</g>
+<g transform="translate(48 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.8124">
+<ellipse rx="12.600" ry="12.222" stroke-width="1.5"/>
+<ellipse rx="8.190" ry="7.938" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(144 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9042">
+<ellipse rx="15.000" ry="14.550" stroke-width="1.5"/>
+<ellipse rx="9.750" ry="9.450" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(240 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9655">
+<ellipse rx="17.400" ry="16.878" stroke-width="1.5"/>
+<ellipse rx="11.310" ry="10.962" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(336 144)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9962">
+<ellipse rx="19.800" ry="19.206" stroke-width="1.5"/>
+<ellipse rx="12.870" ry="12.474" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(48 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9962">
+<ellipse rx="22.200" ry="21.534" stroke-width="1.5"/>
+<ellipse rx="14.430" ry="13.986" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(144 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9655">
+<ellipse rx="24.600" ry="23.862" stroke-width="1.5"/>
+<ellipse rx="15.990" ry="15.498" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(240 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.9042">
+<ellipse rx="27.000" ry="26.190" stroke-width="1.5"/>
+<ellipse rx="17.550" ry="17.010" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(336 240)" fill="none" stroke="white" stroke-linecap="round" opacity="0.8124">
+<ellipse rx="29.400" ry="28.518" stroke-width="1.5"/>
+<ellipse rx="19.110" ry="18.522" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(48 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.6894">
+<ellipse rx="31.800" ry="30.846" stroke-width="1.5"/>
+<ellipse rx="20.670" ry="20.034" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(144 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.5327">
+<ellipse rx="34.200" ry="33.174" stroke-width="1.5"/>
+<ellipse rx="22.230" ry="21.546" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(240 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.3331">
+<ellipse rx="36.600" ry="35.502" stroke-width="1.5"/>
+<ellipse rx="23.790" ry="23.058" stroke-width="0.8" opacity="0.4"/>
+</g>
+<g transform="translate(336 336)" fill="none" stroke="white" stroke-linecap="round" opacity="0.0000">
+<ellipse rx="39.000" ry="37.830" stroke-width="1.5"/>
+<ellipse rx="25.350" ry="24.570" stroke-width="0.8" opacity="0.4"/>
+</g>
+</svg>

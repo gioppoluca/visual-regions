@@ -1,0 +1,41 @@
+<p class="hint">{{localize "VISUAL_REGIONS.Insects.Hint"}}</p>
+<p class="hint">{{localize "VISUAL_REGIONS.Insects.SizeHint"}}</p>
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Insects.MaxParticles"}}</label>
+  <div class="form-fields"><input type="number" name="system.maxParticles" value="{{visual.maxParticles}}" min="1" max="10000" step="1"></div>
+</div>
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Insects.MovementSpeed"}}</label>
+  <div class="form-fields"><input type="number" name="system.movementSpeed" value="{{visual.movementSpeed}}" min="0" max="5" step="0.1"></div>
+</div>
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Insects.Life"}}</label>
+  <div class="form-fields">
+    <input type="number" name="system.minLife" value="{{visual.minLife}}" min="1" max="120" step="0.5" aria-label="{{localize 'VISUAL_REGIONS.Insects.MinLife'}}">
+    <input type="number" name="system.maxLife" value="{{visual.maxLife}}" min="1" max="120" step="0.5" aria-label="{{localize 'VISUAL_REGIONS.Insects.MaxLife'}}">
+  </div>
+</div>
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.Insects.EscapeDuration"}}</label>
+  <div class="form-fields"><input type="number" name="system.escapeDuration" value="{{visual.escapeDuration}}" min="0" max="2" step="0.05"></div>
+  <p class="hint">{{localize "VISUAL_REGIONS.Insects.EscapeHint"}}</p>
+</div>
+{{#each species}}
+<fieldset>
+  <legend>{{localize label}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Insects.Enabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="{{enabledName}}" {{checked enabled}}></div>
+  </div>
+  {{#each fields}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+  </div>
+  {{/each}}
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.Insects.Texture"}}</label>
+    <div class="form-fields"><file-picker name="{{textureName}}" type="image" value="{{texture}}"></file-picker></div>
+  </div>
+</fieldset>
+{{/each}}

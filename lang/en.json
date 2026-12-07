@@ -1,0 +1,232 @@
+{
+  "VISUAL_REGIONS": {
+    "Fields": {
+      "Name": "Name",
+      "Disabled": "Disabled",
+      "Color": "Color",
+      "Opacity": "Opacity",
+      "SurfaceAboveTokens": "Surface above tokens",
+      "ParticlesAboveTokens": "Particles above tokens",
+      "TokenOrderHint": "Unchecked = below tokens. Ordering applies at the same elevation; the Region bottom is used, or 0 if unbounded. Particle order only affects types with particles."
+    },
+    "Types": {
+      "Solid": {
+        "Name": "Solid surface",
+        "Description": "A uniform colored surface following the Region, including holes. Reference implementation for new visual types."
+      },
+      "AcidPool": {
+        "Name": "Acid pool",
+        "Description": "Animated liquid and optional bursting bubbles, strictly clipped to the Region and its holes."
+      },
+      "Pond": {
+        "Name": "Pond",
+        "Description": "Textured water with local surface distortion and optional caustics, shore wavelets, scattered rings and independent pond wildlife."
+      },
+      "Quicksand": {
+        "Name": "Quicksand",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "River": {
+        "Name": "River",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "Lava": {
+        "Name": "Lava",
+        "Description": "Molten lava with moving crust guided by Region centerlines and optional sparks."
+      },
+      "Mud": {
+        "Name": "Mud",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "Shore": {
+        "Name": "Shore",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "Mist": {
+        "Name": "Mist",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "Thorns": {
+        "Name": "Thorns",
+        "Description": "Development placeholder: currently renders the same uniform surface as Solid."
+      },
+      "Insects": {
+        "Name": "Insects",
+        "Description": "A swarming carpet of ten independently selectable, naturally colored crawling creatures."
+      }
+    },
+    "Settings": {
+      "Debug": {
+        "Name": "Debug logging",
+        "Hint": "Log Visual Regions lifecycle messages in the browser console."
+      },
+      "DeveloperMode": {
+        "Name": "Developer mode",
+        "Hint": "Enable developer-only visual behaviors for all clients in this world. Disabled by default. Existing behavior configuration is preserved."
+      }
+    },
+    "DeveloperOnlyHint": "Developer-only behavior: rendered only while Developer mode is enabled. The native Disabled checkbox still applies.",
+    "AcidPool": {
+      "Bubbles": "Enable bubbles",
+      "BubbleColor": "Bubble color",
+      "MinSize": "Minimum bubble size (px)",
+      "MaxSize": "Maximum bubble size (px)",
+      "SizeHint": "Size is the full square animation frame in scene pixels, including its transparent margins.",
+      "Density": "Bubble density",
+      "DensityHint": "Bursts per second per grid square of Region area; 0 disables emission. Runtime limit: 300 simultaneous bubbles and 300 bursts/second per pool.",
+      "InvalidSizes": "Minimum bubble size must not exceed maximum bubble size."
+    },
+    "Atlas": {
+      "Path": "Bubble sprite sheet",
+      "Rows": "Sprite-sheet rows",
+      "Hint": "Always 4 columns, N rows. Square frames: height = width / 4 × rows. Example: width 1024, 6 rows → height 1536.",
+      "InvalidRows": "Sprite-sheet rows must be a positive integer.",
+      "InvalidDimensions": "Invalid 4×{rows} sprite sheet: {width}×{height}; expected height {expected}."
+    },
+    "Pond": {
+      "Fish": "Small fish",
+      "Insects": "Small insects",
+      "Plants": "Lakeside plants",
+      "Shore": "Shore stones",
+      "Speed": "Water speed",
+      "Enabled": "Enable this group",
+      "Density": "Density",
+      "Texture": "Sprite sheet",
+      "DepthHint": "Fish are below the water and follow its token order. Insects, plants, Typha and stones stay above water: if water is above tokens they follow it. Water opacity 1 hides fish. Plants, Typha and stones may straddle the boundary.",
+      "AreaDensityHint": "Persistent sprites per grid square of area, not births per second. Limit: 256 per group.",
+      "BoundaryDensityHint": "Persistent sprites per grid-length of perimeter, including hole edges. Limit: 256 per group.",
+      "SizeHint": "Sizes are full square frames in scene pixels, including transparent padding. White tint preserves original stone and Typha colors. Each group has independent settings.",
+      "InvalidSizes": "Minimum size must not exceed maximum size for {group}.",
+      "MinSize": "Minimum size (px)",
+      "MaxSize": "Maximum size (px)",
+      "Opacity": "Water opacity",
+      "Typha": "Typha latifolia patches",
+      "Wavelets": "Small shore waves",
+      "WaterRings": "Scattered water rings",
+      "WaveletsDensityHint": "Independent wave-event slots per grid-length of perimeter. Crests align with the edge and are inset and masked inside the water.",
+      "RingsDensityHint": "Independent ring-event slots per grid square of area; centers change after each event.",
+      "TextureEnabled": "Enable background texture",
+      "CausticsEnabled": "Enable caustics",
+      "WaterTexture": "Tileable water background",
+      "TextureScale": "Texture repeat size (grid units)",
+      "Distortion": "Local distortion",
+      "CausticsStrength": "Caustics intensity",
+      "TextureHint": "Texture repeats in scene coordinates with seam blending. Color tints the image. Distortion animates local refraction; caustics are an optional procedural light effect, not a physical ray-tracing simulation."
+    },
+    "Insects": {
+      "Hint": "Naturally colored crawling creatures, with no tint. Each species is independent. Density is per grid square; sizes are atlas-frame pixels at a 100 px grid, scaled with the scene grid. Four columns are fixed; choose the number of rows for custom atlases. The population cap is shared proportionally across species.",
+      "MaxParticles": "Maximum particles (this behavior)",
+      "MovementSpeed": "Movement speed multiplier",
+      "Life": "Lifetime: minimum / maximum (seconds)",
+      "MinLife": "Minimum lifetime",
+      "MaxLife": "Maximum lifetime",
+      "EscapeDuration": "Escape duration (seconds)",
+      "EscapeHint": "Spawn points are always inside the Region, excluding holes. After crossing any boundary, insects fade and respawn inside. Zero ends their life immediately. Excursions are also limited to approximately one quarter of a grid square.",
+      "Enabled": "Enable species",
+      "Density": "Density per grid square",
+      "MinSize": "Minimum frame size (px at 100 px grid)",
+      "MaxSize": "Maximum frame size (px at 100 px grid)",
+      "Rows": "Sprite sheet rows (4 columns)",
+      "Texture": "Animated sprite sheet",
+      "InvalidLife": "Minimum lifetime must not exceed maximum lifetime.",
+      "InvalidSizes": "Minimum size must not exceed maximum size: {species}.",
+      "Species": {
+        "spiders": "Spiders",
+        "cockroaches": "Cockroaches",
+        "beetles": "Beetles",
+        "scorpions": "Scorpions",
+        "worms": "Earthworms",
+        "ants": "Ants",
+        "centipedes": "Centipedes",
+        "maggots": "Maggots",
+        "woodlice": "Woodlice",
+        "crickets": "Crickets"
+      },
+      "SizeHint": "Each insect receives a random size between its species minimum and maximum, sampled again on respawn. For more visible variation, try 12–36, for example. Equal minimum and maximum values produce uniform sizes."
+    },
+    "Lava": {
+      "Hint": "Persistent plates travel along the Region over two-color Perlin liquid. Plates exit the perimeter without fades or cyclic resets. Scales and speeds use scene grid squares.",
+      "Flow": "Flow direction and motion",
+      "Inlet": "Flow inlet",
+      "InletHint": "Select the terminal nearest the chosen side or custom coordinates. Automatic prefers the left side. Each disconnected component gets its own inlet. Loops split and rejoin; symmetric shapes do not imply a unique direction.",
+      "InletCoordinates": "Custom inlet: scene X / Y (pixels)",
+      "Reverse": "Reverse flow",
+      "flowSpeed": "Flow speed (grid squares/second)",
+      "bankSlowdown": "Liquid bank slowdown (0–1)",
+      "Material": "Crust and persistent plates",
+      "HighlightColor": "Liquid color 2: hotter regions",
+      "CrustColor": "Crust color",
+      "crustScale": "Plate scale (grid squares)",
+      "crustCoverage": "Crust amount (0–1)",
+      "turbulence": "Static plate distortion",
+      "boilSpeed": "Perlin liquid evolution speed",
+      "bankWidth": "Cooled bank width (grid squares)",
+      "emission": "Incandescence strength (no scene lights)",
+      "TextureEnabled": "Use custom crust texture",
+      "Texture": "Tileable crust texture (optional)",
+      "textureScale": "Image repeat size (grid squares)",
+      "Sparks": "Optional sparks",
+      "SparksEnabled": "Enable sparks",
+      "sparksDensity": "Spark density per grid square",
+      "OrderHint": "Sparks stay above lava: when the surface is above tokens, sparks follow it. They are clipped to the Region; maximum 256 per behavior.",
+      "Debug": "Show centerlines and arrows (developer)",
+      "DebugHint": "Only visible to GMs with developer mode active: cyan = skeleton, yellow = flow direction, green = reference inlet. Non-rectangular centerlines are approximate.",
+      "Inlets": {
+        "auto": "Automatic",
+        "left": "From left",
+        "right": "From right",
+        "top": "From top",
+        "bottom": "From bottom",
+        "custom": "Custom coordinates"
+      },
+      "Help": {
+        "opacity": "Overall surface and spark opacity: 1 = opaque, 0 = invisible. This does not change crust coverage.",
+        "surfaceAboveTokens": "Draw lava above tokens at the same elevation. When enabled, sparks also remain above tokens.",
+        "particlesAboveTokens": "When the surface is below tokens, this places only sparks above them. Sparks always follow an above-token surface.",
+        "inletCoordinates": "Only used with Custom coordinates. These are scene pixels, not screen coordinates: the skeleton terminal nearest the X/Y point is selected.",
+        "reverseFlow": "Reverse movement from now on without restarting or fading plates. On branches, divergence becomes convergence.",
+        "flowSpeed": "Plate speed along the channel in grid squares per second. 0 stops plates; 0.2 is roughly one square every 5 seconds. Plates keep their identity until they leave the perimeter.",
+        "bankSlowdown": "Slow only the Perlin liquid near cooled banks: 0 = no slowdown, 1 = maximum. Plates keep a uniform transport speed to prevent stretching and fading.",
+        "crustScale": "Approximate plate size in grid squares. Increase for larger, fewer plates; decrease for smaller fragments. This does not control optional image detail.",
+        "crustCoverage": "Higher values increase dark crust and narrow the liquid gaps. This is an artistic 0–1 control, not an exact percentage of surface area.",
+        "gapVariation": "Vary gap width and edge roughness locally. 0 = more uniform; 1 = irregular narrow and wide sections. Variation travels with plates without animating their shapes.",
+        "turbulence": "Statically distort plate shapes: higher values create more wavy, irregular contours. This is not a speed and does not morph plates over time.",
+        "bankWidth": "Cooled lateral bank thickness in grid squares. 0 disables it; 0.2 is one fifth of a square. Channel ends are treated as open inlet/outlet caps.",
+        "crustColor": "Dark plate color. With an image loaded, this multiplies image detail: nearly black colors can make the texture hard to see.",
+        "rockTextureEnabled": "Enable image detail on the crust. You must also select a valid image below. Without this option or an image, texture repeat size has no effect.",
+        "rockTexture": "Optional tileable image, preferably grayscale or neutral. Adds plate detail and travels with plates; it defines neither plate outlines nor the liquid.",
+        "textureScale": "The whole image repeats every N squares along and across the channel: 1 = finer detail, 4 = larger detail. Works ONLY with a texture enabled and loaded; it does not change plate size.",
+        "color": "First liquid gradient endpoint, used for cooler regions of the Perlin noise. This is not the crust color.",
+        "highlightColor": "Second Perlin gradient endpoint, used for hotter regions. Greater color contrast makes internal motion easier to see. Also used for sparks.",
+        "liquidScale": "Liquid temperature patch size in grid squares. Higher values produce broad patches; lower values give finer detail. Independent of plate size.",
+        "liquidContrast": "How strongly the gradient endpoints are separated. 0 gives an almost uniform midpoint color; higher values emphasize hot and cool regions.",
+        "boilSpeed": "How fast the liquid Perlin noise evolves. 0 stops internal evolution while transport can continue. Does not change crust shapes.",
+        "emission": "Colored liquid brightness. High values may saturate colors; creates neither scene lights nor bloom and does not replace the gradient colors.",
+        "sparksEnabled": "Add small sparks with random positions, sizes and lifetimes. Only these elements have short lifetimes and fades; plates do not.",
+        "sparksDensity": "Approximate simultaneous sparks per square of area. 0 creates none; capped at 256 per behavior."
+      },
+      "Liquid": "Liquid lava and Perlin gradient",
+      "LiquidHint": "The underlying liquid is visible between plates. Its temperature and color variations are independent of crust shape.",
+      "PlateHint": "Each plate keeps its material shape and travels until it exits. Plates follow channel bends; junctions and loops can have local mapping seams.",
+      "LiquidLowColor": "Liquid color 1: cooler regions",
+      "gapVariation": "Gap irregularity (0–1)",
+      "liquidScale": "Perlin patch scale (grid squares)",
+      "liquidContrast": "Perlin gradient contrast"
+    }
+  },
+  "TYPES": {
+    "RegionBehavior": {
+      "visual-regions.solid": "Visual: Solid surface",
+      "visual-regions.acidPool": "Visual: Acid pool",
+      "visual-regions.pond": "Visual: Pond",
+      "visual-regions.quicksand": "Visual: Quicksand",
+      "visual-regions.river": "Visual: River",
+      "visual-regions.lava": "Visual: Lava",
+      "visual-regions.mud": "Visual: Mud",
+      "visual-regions.shore": "Visual: Shore",
+      "visual-regions.mist": "Visual: Mist",
+      "visual-regions.thorns": "Visual: Thorns",
+      "visual-regions.insects": "Visual: Insects"
+    }
+  }
+}
