@@ -12,7 +12,11 @@ Visual Regions adds animated terrain, atmospheric effects, and magical details t
 Effects follow the Scene Regions you create, so you can shape them around the features already on your map. Draw an area yourself, select it with the Magic Wand, or refine it with the brush, then choose the look that fits your encounter.
 
 **25 visual styles · Foundry VTT v14**
-[Demo](<img/visual regions.webm>)
+
+## Watch the demo
+
+[Download the full demo video (WebM)](img/visual%20regions.webm?raw=true)
+
 ## Make the map part of the encounter
 
 - **Animate the environment.** Add flowing rivers, bubbling acid, fire, molten lava, drifting smoke, and storm clouds.
@@ -39,8 +43,8 @@ Effects follow the Scene Regions you create, so you can shape them around the fe
 
 | Style | What it adds |
 | --- | --- |
-| **Thorns** | Tangled brambles with three bark colors, shaded relief, and optional gentle wind. |
-| **Wild brambles** | Illustrated thorn branches with natural green and olive leaves, a bark palette, and optional wind. |
+| **Thorns** | Tangled brambles with three bark colors, shaded relief, optional shadows, and gentle wind. |
+| **Wild brambles** | Illustrated thorn branches with natural green and olive leaves, a bark palette, optional shadows, and wind. |
 | **Moss** | Textured moss colonies with shaded relief and a selective color palette. |
 | **Mold** | Patches of mold with fine filaments and soft margins. |
 | **Insects** | A crawling swarm with ten independently selectable species and varied sizes. |
@@ -63,8 +67,8 @@ Effects follow the Scene Regions you create, so you can shape them around the fe
 
 | Style | What it adds |
 | --- | --- |
-| **Perimeter runes** | Glowing symbols along an inward border, with optional parallel lines, pulsing light, and scrolling glyphs. |
-| **Arcane runes** | A violet rune border using 24 original geometric sigils, with the same layout and animation controls. |
+| **Perimeter runes** | Glowing symbols along an inward border, with independent inner and outer lines, custom text, optional engraving, pulsing light, and scrolling glyphs. |
+| **Runic inscriptions** | Random runes or custom text in rows inside the Region, with optional engraving and glow. |
 | **Lightning** | Electrical discharges between boundary points or chosen anchors, with paths around holes. |
 | **Chaos** | Animated abstract electrical arcs with customizable colors and transparency. |
 | **Tentacles** | Organic, tentacle-like filaments that can evolve continuously or form a static pattern. |
@@ -83,7 +87,7 @@ Visual Regions is built for **Foundry VTT v14** and does not require a particula
 
 1. Select Foundry's **Regions** scene controls and draw a Region over part of your map.
 2. Open that Region's configuration and add a behavior whose name starts with **Visual:**.
-3. Choose a style, such as **Visual: Pond**, **Visual: Fire**, or **Visual: Arcane runes**.
+3. Choose a style, such as **Visual: Pond**, **Visual: Fire**, or **Visual: Perimeter runes**.
 4. Open the behavior's configuration, adjust its appearance, and save.
 5. Switch away from the Regions editing tool to view the result without the editing highlight.
 
@@ -108,7 +112,17 @@ The selection remains editable until you create the Region. The tool works with 
 
 Each style presents its own relevant controls. Start with the defaults, then adjust the details that matter for your scene: a quieter current, darker smoke, denser brambles, larger crystals, or a different magical palette.
 
-Pond and River offer optional decorative elements. Fire can include embers and smoke. The rune styles offer **Alcarin Tengwar**, **Noto Sans Runic**, and **Arcane Sigils**; choose steady illumination, a pulse, or a traveling glow, and enable scrolling when you want the symbols themselves to move. The symbols are decorative rather than translated text.
+Pond and River offer optional decorative elements. Fire can include embers and smoke.
+
+Both rune styles offer **Alcarin Tengwar**, **Noto Sans Runic**, **Arcane Sigils**, **Chymic**, **Umberune**, and **Hayghin Daedric**. Enter custom text or use an automatic decorative sequence. Latin letters map to rune symbols; digits, spaces, standard ASCII punctuation, and common typographic punctuation are supported, using a readable fallback when necessary. These mappings are decorative substitutions rather than linguistic translations. Native rune characters can also be entered directly.
+
+**Perimeter runes** can show the inner line, the outer line, or both. Choose steady light, a pulse, or a traveling glow, and enable scrolling to move the glyphs around the boundary. Enable **Repeat text** to place complete copies around each contour.
+
+**Runic inscriptions** places random glyphs or custom text in rows inside the Region. Custom text supports word wrapping and explicit line breaks. Glyphs avoid holes and respect the configured boundary padding. If the full inscription cannot fit, reduce its size or spacing, or shorten the text.
+
+**Etched** is optional and off by default in both rune styles. It adds dark grooves and directional bevel highlights while keeping glow intensity and width active. Combine engraving with glow, or set glow to zero for an unlit inscription. Adjust depth, bevel width, and light angle to suit the map.
+
+**Thorns** and **Wild brambles** offer optional shadows, disabled by default. Adjust shadow opacity and distance; the shadow extends opposite the light angle and follows the same wind movement as its branches.
 
 For **River** and **Lava**, use the flow controls to choose the origin and direction. Where offered, you can pick an origin directly inside the Region.
 
@@ -133,7 +147,7 @@ Ordering also depends on elevation. Check the intended player view when preparin
 Visual Regions provides the appearance of an area. Configure damage, movement restrictions, teleportation, or other gameplay consequences separately using the Region behaviors or tools appropriate to your game.
 
 ## Installation Instructions
-To install and use the module, simply paste the following URL into the Install System dialog on the Setup menu of the application.
+To install and use the module, simply paste the following URL into the Install Module dialog on the Setup menu of the application.
 
 https://github.com/gioppoluca/visual-regions/releases/latest/download/module.json
 
