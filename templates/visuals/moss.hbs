@@ -1,0 +1,26 @@
+<div>
+  <p class="hint">{{localize "VISUAL_REGIONS.Moss.Hint"}}</p>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{source.name}}"></div></div>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Disabled"}}</label><div class="form-fields"><input type="checkbox" name="disabled" {{checked source.disabled}}></div></div>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Moss.Layout"}}</legend>
+    {{#each layoutControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+    {{/each}}
+  </fieldset>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Moss.Appearance"}}</legend>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Moss.colorMode"}}</label><div class="form-fields"><select name="system.colorMode">{{#each colorModes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select></div><p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.colorMode"}}</p></div>
+    {{#each palette}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><color-picker name="{{name}}" value="{{value}}"></color-picker></div></div>
+    {{/each}}
+    <p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.palette"}}</p>
+    {{#each appearanceControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+    {{/each}}
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.SurfaceAboveTokens"}}</label><div class="form-fields"><input type="checkbox" name="system.surfaceAboveTokens" {{checked visual.surfaceAboveTokens}}></div><p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.order"}}</p></div>
+  </fieldset>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Moss.Atlas"}}</legend>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Moss.texture"}}</label><div class="form-fields"><file-picker name="system.texture" type="image" value="{{visual.texture}}"></file-picker></div><p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.texture"}}</p></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Moss.maskTexture"}}</label><div class="form-fields"><file-picker name="system.maskTexture" type="image" value="{{visual.maskTexture}}"></file-picker></div><p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.maskTexture"}}</p></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Moss.atlasRows"}}</label><div class="form-fields"><input type="number" name="system.atlasRows" value="{{visual.atlasRows}}" min="1" max="64" step="1"></div><p class="hint">{{localize "VISUAL_REGIONS.Moss.Help.atlasRows"}}</p></div>
+  </fieldset>
+</div>

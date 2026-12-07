@@ -77,8 +77,12 @@ function rectangleAxis(tree) {
   return {points:ab >= bc ? [midpoint(p[0],p[3]),midpoint(p[1],p[2])] : [midpoint(p[0],p[1]),midpoint(p[2],p[3])],radius:Math.min(ab,bc)/2};
 }
 
-export function buildFlowGeometry(tree, gridSize, resolution = 256) {
-  const b = tree.bounds, cell = Math.max(gridSize / 16, Math.max(b.width,b.height) / resolution, 0.01);
+export const FLOW_QUALITY = {
+  standard:{resolution:256,samples:16},high:{resolution:512,samples:32},veryHigh:{resolution:768,samples:48}
+};
+
+export function buildFlowGeometry(tree, gridSize, resolution = 256, samples = 16) {
+  const b = tree.bounds, cell = Math.max(gridSize / samples, Math.max(b.width,b.height) / resolution, 0.01);
   const width = Math.max(3,Math.ceil(b.width/cell)+2), height = Math.max(3,Math.ceil(b.height/cell)+2);
   const bounds = {x:b.x-cell,y:b.y-cell,width:width*cell,height:height*cell};
   const point = i => ({x:bounds.x+(i%width+0.5)*cell,y:bounds.y+(Math.floor(i/width)+0.5)*cell});
@@ -148,7 +152,7 @@ export function buildFlowGeometry(tree, gridSize, resolution = 256) {
   return {nodes,mask,distance,width,height,bounds,cell,gridSize,tree,point,rectangle:!!axis};
 }
 
-export function createFlowField(geometry, inlet = "auto", source = {x:0,y:0}) {
+export function createFlowField(geometry, inlet = "auto", source = {x:0,y:0}, {interiorSource=false} = {}) {
   const {nodes,mask,distance,width,height,bounds,cell,gridSize} = geometry;
   const target = inlet === "custom" ? source : {
     x:inlet === "right" ? bounds.x+bounds.width : inlet === "top" || inlet === "bottom" ? bounds.x+bounds.width/2 : bounds.x,
@@ -159,7 +163,7 @@ export function createFlowField(geometry, inlet = "auto", source = {x:0,y:0}) {
     if (nodes[start].removed || seen.has(start)) continue;
     const component = [start]; seen.add(start);
     for (let j = 0; j < component.length; j++) for (const next of nodes[component[j]].edges) if (!seen.has(next)) {seen.add(next);component.push(next);}
-    const ends = component.filter(i => nodes[i].edges.length <= 1), candidates = ends.length ? ends : component;
+    const ends = component.filter(i => nodes[i].edges.length <= 1), candidates = interiorSource && inlet === "custom" ? component : ends.length ? ends : component;
     const score = i => (nodes[i].x-target.x)**2+(nodes[i].y-target.y)**2;
     const root = candidates.reduce((a,b) => score(a)<=score(b)?a:b);
     roots.push(root);
@@ -234,5 +238,5 @@ export function createFlowField(geometry, inlet = "auto", source = {x:0,y:0}) {
     data[i*4+2]=Math.round(Math.min(1,bankDistance/distanceRange)*255);
     data[i*4+3]=mask[i]*255;
   }
-  return {data,vx,vy,roots,vectors,costs,owner,distanceRange,...geometry};
+  return {data,vx,vy,roots,vectors,costs,owner,distanceRange,interiorSource,...geometry};
 }

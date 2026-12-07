@@ -1,0 +1,17 @@
+<div>
+  <p class="hint">{{#if styleHint}}{{localize styleHint}}{{else}}{{localize "VISUAL_REGIONS.Frost.Hint"}}{{/if}}</p>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{source.name}}"></div></div>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Disabled"}}</label><div class="form-fields"><input type="checkbox" name="disabled" {{checked source.disabled}}></div></div>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Frost.Crystals"}}</legend>
+    {{#each coverageControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+  </fieldset>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Frost.Material"}}</legend>
+    {{#each colors}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><color-picker name="{{name}}" value="{{value}}"></color-picker></div></div>{{/each}}
+    <p class="hint">{{localize "VISUAL_REGIONS.Frost.Help.colors"}}</p>
+    {{#each materialControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+  </fieldset>
+  <fieldset><legend>{{localize "VISUAL_REGIONS.Frost.Animation"}}</legend>
+    {{#each toggles}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="checkbox" name="{{name}}" {{checked value}}></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+    {{#each animationControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+  </fieldset>
+</div>

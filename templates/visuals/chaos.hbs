@@ -1,0 +1,12 @@
+<div>
+ <p class="hint">{{localize "VISUAL_REGIONS.Chaos.Hint"}}</p>
+ <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{source.name}}"></div></div>
+ <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Disabled"}}</label><div class="form-fields"><input type="checkbox" name="disabled" {{checked source.disabled}}></div></div>
+ <div class="form-group"><label>{{localize "VISUAL_REGIONS.Chaos.surfaceAboveTokens"}}</label><div class="form-fields"><input type="checkbox" name="system.surfaceAboveTokens" {{checked visual.surfaceAboveTokens}}></div><p class="hint">{{localize "VISUAL_REGIONS.Chaos.Help.surfaceAboveTokens"}}</p></div>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Chaos.Appearance"}}</legend>
+  {{#each appearanceControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Chaos.Pattern"}}</legend>
+  {{#each patternControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+</div>

@@ -1,0 +1,37 @@
+<section class="standard-form">
+  <p>{{localize "VISUAL_REGIONS.MagicWand.Instructions"}}</p>
+  <div class="form-group">
+    <label for="vr-wand-mode">{{localize "VISUAL_REGIONS.MagicWand.Tool"}}</label>
+    <div class="form-fields">
+      <select id="vr-wand-mode" name="mode">
+        <option value="wand">{{localize "VISUAL_REGIONS.MagicWand.Title"}}</option>
+        <option value="brush">{{localize "VISUAL_REGIONS.MagicWand.Brush"}}</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="vr-wand-brush-size">{{localize "VISUAL_REGIONS.MagicWand.BrushSize"}}</label>
+    <div class="form-fields">
+      <input id="vr-wand-brush-size" name="brushSize" type="range" min="4" max="200" step="2" value="24" disabled>
+      <output for="vr-wand-brush-size">24</output>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="vr-wand-tolerance">{{localize "VISUAL_REGIONS.MagicWand.Tolerance"}}</label>
+    <div class="form-fields">
+      <input id="vr-wand-tolerance" name="tolerance" type="range" min="0" max="100" step="1" value="15">
+      <output for="vr-wand-tolerance">15</output>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="vr-wand-name">{{localize "VISUAL_REGIONS.Fields.Name"}}</label>
+    <div class="form-fields">
+      <input id="vr-wand-name" name="regionName" type="text" value="{{localize 'VISUAL_REGIONS.MagicWand.DefaultName'}}">
+    </div>
+  </div>
+  <p class="hint" role="status" aria-live="polite">{{localize "VISUAL_REGIONS.MagicWand.Ready"}}</p>
+  <footer class="form-footer">
+    <button type="button" data-action="clear" disabled>{{localize "VISUAL_REGIONS.MagicWand.Clear"}}</button>
+    <button type="button" data-action="create" disabled>{{localize "VISUAL_REGIONS.MagicWand.Create"}}</button>
+  </footer>
+</section>

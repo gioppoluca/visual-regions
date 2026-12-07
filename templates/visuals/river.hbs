@@ -1,1 +1,132 @@
-<p class="hint">{{localize "VISUAL_REGIONS.Types.River.Description"}}</p>
+<p class="hint">{{localize "VISUAL_REGIONS.River.Hint"}}</p>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.River.Flow"}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.Inlet"}}</label>
+    <div class="form-fields"><select name="system.inlet">{{#each inlets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.inlet"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.InletCoordinates"}}</label>
+    <div class="form-fields">
+      <input type="number" name="system.inletX" value="{{visual.inletX}}" step="any" aria-label="X">
+      <input type="number" name="system.inletY" value="{{visual.inletY}}" step="any" aria-label="Y">
+    </div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.inletCoordinates"}}</p>
+  </div>
+  <button type="button" data-action="pickRiverOrigin"><i class="fa-solid fa-crosshairs"></i> {{localize "VISUAL_REGIONS.River.PickOrigin"}}</button>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.Reverse"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.reverseFlow" {{checked visual.reverseFlow}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.reverseFlow"}}</p>
+  </div>
+  {{#each flowControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.mappingQuality"}}</label>
+    <div class="form-fields"><select name="system.mappingQuality">{{#each qualities}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.mappingQuality"}}</p>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.River.Water"}}</legend>
+  <button type="button" data-action="riverRecommendedDefaults">{{localize "VISUAL_REGIONS.River.RecommendedDefaults"}}</button>
+  <p class="hint">{{localize "VISUAL_REGIONS.River.Help.recommendedDefaults"}}</p>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.Color"}}</label>
+    <div class="form-fields"><color-picker name="system.color" value="{{visual.color}}"></color-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.color"}}</p>
+  </div>
+  {{#each waterControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.River.Bed"}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.BedEnabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.bedTextureEnabled" {{checked visual.bedTextureEnabled}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.bedTextureEnabled"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.BedTexture"}}</label>
+    <div class="form-fields"><file-picker name="system.bedTexture" type="image" value="{{visual.bedTexture}}"></file-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.bedTexture"}}</p>
+  </div>
+  {{#each bedControls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+</fieldset>
+<fieldset>
+  <legend>{{localize "VISUAL_REGIONS.River.Foam"}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.FoamColor"}}</label>
+    <div class="form-fields"><color-picker name="system.foamColor" value="{{visual.foamColor}}"></color-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.foamColor"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.FoamEnabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.foamEnabled" {{checked visual.foamEnabled}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.foamEnabled"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.foamAmount"}}</label>
+    <div class="form-fields"><input type="number" name="system.foamAmount" value="{{visual.foamAmount}}" min="0" max="1" step="0.05"></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.foamAmount"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.ObstacleRipples"}}</label>
+    <div class="form-fields"><input type="checkbox" name="system.obstacleRipplesEnabled" {{checked visual.obstacleRipplesEnabled}}></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.obstacleRipplesEnabled"}}</p>
+  </div>
+  {{#each obstacleControls}}
+  <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+  {{/each}}
+</fieldset>
+{{#each driftGroups}}
+<fieldset>
+  <legend>{{localize label}}</legend>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.GroupEnabled"}}</label>
+    <div class="form-fields"><input type="checkbox" name="{{enabledName}}" {{checked enabled}}></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{#each controls}}
+  <div class="form-group">
+    <label>{{localize label}}</label>
+    <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.SpriteTexture"}}</label>
+    <div class="form-fields"><file-picker name="{{textureName}}" type="image" value="{{texture}}"></file-picker></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.spriteTexture"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "VISUAL_REGIONS.River.SpriteRows"}}</label>
+    <div class="form-fields"><input type="number" name="{{rowsName}}" value="{{rows}}" min="1" max="64" step="1"></div>
+    <p class="hint">{{localize "VISUAL_REGIONS.River.Help.spriteRows"}}</p>
+  </div>
+</fieldset>
+{{/each}}
+{{#if showRiverDebug}}
+<div class="form-group">
+  <label>{{localize "VISUAL_REGIONS.River.Debug"}}</label>
+  <div class="form-fields"><input type="checkbox" name="system.debugFlow" {{checked visual.debugFlow}}></div>
+  <p class="hint">{{localize "VISUAL_REGIONS.River.Help.debugFlow"}}</p>
+</div>
+{{/if}}

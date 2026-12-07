@@ -1,97 +1,53 @@
 import { BaseVisual } from "../core/base-visual.js";
-import { isDeveloperMode } from "../settings.js";
-import { reportError } from "../common.js";
-import { buildFlowGeometry,createFlowField } from "./lava/flow-geometry.js";
+import { drawFlowDebug } from "../core/flow-debug.js";
+import { buildFlowGeometry,createFlowField,FLOW_QUALITY } from "../core/flow-geometry.js";
+import { straightFlowFrame } from "../core/flow-coordinates.js";
 import { LavaShader } from "./lava/lava-shader.js";
 import { LavaSparks } from "./lava/sparks.js";
-import { createMaterialCoordinates } from "./lava/material-coordinates.js";
+import { LavaCrusts } from "./lava/crusts.js";
 const rgb=hex=>[1,3,5].map(i=>Number.parseInt(hex.slice(i,i+2),16)/255);
-
 export class LavaVisual extends BaseVisual {
   static get animated(){return true;}
   get particlesAboveTokens(){return this.config.surfaceAboveTokens||this.config.particlesAboveTokens;}
-  createDisplayObject() {
-    this.geometry=buildFlowGeometry(this.region.document.polygonTree,canvas.grid.size);
-    this.elapsed=0;this.travel=0;this.flowKey=null;
-    this.surface=new foundry.canvas.placeables.regions.RegionMesh(this.region,LavaShader);
-    return this.surface;
+  createDisplayObject(){
+    this.geometry=null;this.qualityKey=this.flowKey=null;this.elapsed=this.travel=0;
+    const root=new PIXI.Container();this.surface=root.addChild(new foundry.canvas.placeables.regions.RegionMesh(this.region,LavaShader));
+    this.crusts=new LavaCrusts(root,this.region.document.polygonTree,canvas.grid.size);return root;
   }
-  createParticleDisplayObject() {
-    const root=new PIXI.Container();
-    this.sparks=new LavaSparks(root,this.region.document.polygonTree,canvas.grid.size);
-    this.debug=root.addChild(new PIXI.Graphics());
-    return root;
+  createParticleDisplayObject(){
+    const root=new PIXI.Container();this.sparks=new LavaSparks(root,this.region.document.polygonTree,canvas.grid.size);
+    this.debug=root.addChild(new PIXI.Graphics());return root;
   }
-  applyConfig() {
-    super.applyConfig();
-    const d=this.config,u=this.surface.shader.uniforms;
+  flowPhase(){return ((this.travel/this.config.flowDistance)%4+4)%4;}
+  applyConfig(){
+    super.applyConfig();const d=this.config,u=this.surface.shader.uniforms;
+    if(d.mappingQuality!==this.qualityKey){
+      this.qualityKey=d.mappingQuality;const q=FLOW_QUALITY[d.mappingQuality];
+      this.geometry=buildFlowGeometry(this.region.document.polygonTree,canvas.grid.size,q.resolution,q.samples);this.flowKey=null;
+    }
     this.surface.tint=0xffffff;
-    Object.assign(u,{uGridSize:canvas.grid.size,uTravel:this.travel,
-      uScale:d.crustScale,uCrust:d.crustCoverage,uTurbulence:d.turbulence,uBoilSpeed:d.boilSpeed,
-      uGapVariation:d.gapVariation,uLiquidScale:d.liquidScale,uLiquidContrast:d.liquidContrast,
-      uBankWidth:d.bankWidth,uBankSlowdown:d.bankSlowdown,uEmission:d.emission,
-      uHot:rgb(d.color),uHighlight:rgb(d.highlightColor),uRock:rgb(d.crustColor),uTextureScale:d.textureScale});
+    Object.assign(u,{uGridSize:canvas.grid.size,uFlowPhase:this.flowPhase(),uFlowDistance:d.flowDistance,uTime:this.elapsed,
+      uChannelInfluence:this.geometry.rectangle&&d.inlet!=="custom"?0:d.channelInfluence,
+      uTurbulence:d.turbulence,uLiquidScale:d.liquidScale,uLiquidContrast:d.liquidContrast,
+      uBankWidth:d.bankWidth,uBankSlowdown:d.bankSlowdown,uEmission:d.emission,uHot:rgb(d.color),uHighlight:rgb(d.highlightColor)});
     const key=JSON.stringify([d.inlet,d.inletX,d.inletY]);
-    if(key!==this.flowKey) {
-      this.flowKey=key;
-      this.field=createFlowField(this.geometry,d.inlet,{x:d.inletX,y:d.inletY});
-      const coordinates=createMaterialCoordinates(this.field);
-      for(const [key,data] of [["flowTexture",this.field.data],["materialTexture",coordinates.data]]) {
-        this[key]?.destroy(true);
-        this[key]=PIXI.Texture.fromBuffer(data,this.field.width,this.field.height);
-        this[key].baseTexture.scaleMode=key==="materialTexture"?PIXI.SCALE_MODES.NEAREST:PIXI.SCALE_MODES.LINEAR;
-        this[key].baseTexture.alphaMode=PIXI.ALPHA_MODES.NO_PREMULTIPLIED_ALPHA;
-        this[key].baseTexture.mipmap=PIXI.MIPMAP_MODES.OFF;
-      }
-      u.uFlowMap=this.flowTexture;
-      u.uMaterialMap=this.materialTexture;u.uMaterialBounds=coordinates.bounds;
-      u.uMaterialSize=[this.field.width,this.field.height];
-      const b=this.field.bounds;u.uBounds=[b.x,b.y,b.width,b.height];u.uDistanceRange=this.field.distanceRange;
+    if(key!==this.flowKey){
+      this.flowKey=key;this.field=createFlowField(this.geometry,d.inlet,{x:d.inletX,y:d.inletY},{interiorSource:d.inlet==="custom"});this.frame=straightFlowFrame(this.field);
+      this.flowTexture?.destroy(true);this.flowTexture=PIXI.Texture.fromBuffer(this.field.data,this.field.width,this.field.height);
+      Object.assign(this.flowTexture.baseTexture,{scaleMode:PIXI.SCALE_MODES.LINEAR,alphaMode:PIXI.ALPHA_MODES.NO_PREMULTIPLIED_ALPHA,mipmap:PIXI.MIPMAP_MODES.OFF});
+      const b=this.field.bounds;Object.assign(u,{uFlowMap:this.flowTexture,uFlowSize:[this.field.width,this.field.height],uBounds:[b.x,b.y,b.width,b.height],uDistanceRange:this.field.distanceRange,uStraightAxis:this.frame.axis});
     }
-    this.updateRockTexture();this.sparks.configure(d);this.drawDebug();
+    this.crusts.configure(d,this.field,this.frame);this.sparks.configure(d);
+    drawFlowDebug(this.debug,this.field,{enabled:d.debugFlow,reverse:d.reverseFlow,gridSize:canvas.grid.size});
   }
-  updateRockTexture() {
-    const key=this.config.rockTextureEnabled?this.config.rockTexture:"";
-    if(key===this.rockKey)return;
-    this.rockKey=key;
-    const generation=this.rockGeneration=(this.rockGeneration??0)+1;
-    const u=this.surface.shader.uniforms;u.uUseRockTexture=false;u.uRockTexture=PIXI.Texture.WHITE;
-    if(!key)return;
-    PIXI.Assets.load(key).then(texture=>{
-      if(generation!==this.rockGeneration||key!==this.rockKey)return;
-      u.uRockTexture=texture;u.uUseRockTexture=true;
-    }).catch(error=>reportError(error,"Loading lava crust texture"));
-  }
-  drawDebug() {
-    const g=this.debug;g.clear();
-    if(!this.config.debugFlow||!isDeveloperMode()||!game.user?.isGM)return;
-    const {nodes,roots}=this.field;
-    g.lineStyle(2,0x00e5ff,0.95);
-    nodes.forEach((n,i)=>{if(!n.removed)for(const next of n.edges)if(next>i){g.moveTo(n.x,n.y);g.lineTo(nodes[next].x,nodes[next].y);}});
-    const spacing=Math.max(1,Math.round(canvas.grid.size*0.55/this.field.cell));
-    const {width,height,mask,vx,vy,point}=this.field,sign=this.config.reverseFlow?-1:1;
-    g.lineStyle(2,0xfff064,0.95);
-    for(let y=spacing;y<height;y+=spacing)for(let x=spacing;x<width;x+=spacing){
-      const i=y*width+x;if(!mask[i]||Math.hypot(vx[i],vy[i])<0.1)continue;
-      const p=point(i),dx=vx[i]*sign,dy=vy[i]*sign,length=canvas.grid.size*0.2;
-      const ex=p.x+dx*length,ey=p.y+dy*length;
-      g.moveTo(p.x,p.y);g.lineTo(ex,ey);
-      g.moveTo(ex-dx*5-dy*3,ey-dy*5+dx*3);g.lineTo(ex,ey);g.lineTo(ex-dx*5+dy*3,ey-dy*5-dx*3);
-    }
-    g.lineStyle(0);for(const i of roots){g.beginFill(0x46ff79);g.drawCircle(nodes[i].x,nodes[i].y,5);g.endFill();}
-  }
-  animate(deltaMS) {
-    const seconds=Math.min(deltaMS,100)/1000;
-    this.elapsed+=seconds;this.surface.shader.uniforms.uTime=this.elapsed;
+  animate(deltaMS){
+    const seconds=Math.min(deltaMS,100)/1000;this.elapsed=(this.elapsed+seconds*this.config.boilSpeed)%(Math.PI*2);
     this.travel+=seconds*this.config.flowSpeed*(this.config.reverseFlow?-1:1);
-    this.surface.shader.uniforms.uTravel=this.travel;
-    this.sparks.animate(seconds);
+    Object.assign(this.surface.shader.uniforms,{uTime:this.elapsed,uFlowPhase:this.flowPhase()});
+    this.crusts.animate(seconds);this.sparks.animate(seconds);
   }
-  destroy() {
-    this.rockGeneration=(this.rockGeneration??0)+1;this.rockKey=null;
-    this.sparks?.destroy();this.sparks=null;
-    super.destroy();
+  destroy(){
+    this.crusts?.destroy();this.crusts=null;this.sparks?.destroy();this.sparks=null;super.destroy();
     this.flowTexture?.destroy(true);this.flowTexture=null;this.geometry=this.field=null;this.flowKey=null;
-    this.materialTexture?.destroy(true);this.materialTexture=null;
   }
 }

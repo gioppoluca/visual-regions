@@ -1,0 +1,26 @@
+<div>
+ <p class="hint">{{localize "VISUAL_REGIONS.Fire.Hint"}}</p>
+ <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{source.name}}"></div></div>
+ <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Disabled"}}</label><div class="form-fields"><input type="checkbox" name="disabled" {{checked source.disabled}}></div></div>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Fire.General"}}</legend>
+  {{#each colors}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><color-picker name="{{name}}" value="{{value}}"></color-picker></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+    {{#each generalControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Fire.Ground"}}</legend>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fire.groundEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.groundEnabled" {{checked visual.groundEnabled}}></div><p class="hint">{{localize "VISUAL_REGIONS.Fire.Help.groundEnabled"}}</p></div>
+    {{#each groundControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Fire.Flames"}}</legend>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fire.flamesEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.flamesEnabled" {{checked visual.flamesEnabled}}></div><p class="hint">{{localize "VISUAL_REGIONS.Fire.Help.flamesEnabled"}}</p></div>
+    {{#each flameControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Fire.Border"}}</legend>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fire.embersEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.embersEnabled" {{checked visual.embersEnabled}}></div><p class="hint">{{localize "VISUAL_REGIONS.Fire.Help.embersEnabled"}}</p></div>
+    {{#each borderControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+ <fieldset><legend>{{localize "VISUAL_REGIONS.Fire.Smoke"}}</legend>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fire.smokeEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.smokeEnabled" {{checked visual.smokeEnabled}}></div><p class="hint">{{localize "VISUAL_REGIONS.Fire.Help.smokeEnabled"}}</p></div>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fire.smokeColor"}}</label><div class="form-fields"><color-picker name="system.smokeColor" value="{{visual.smokeColor}}"></color-picker></div><p class="hint">{{localize "VISUAL_REGIONS.Fire.Help.smokeColor"}}</p></div>
+  {{#each smokeControls}}<div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>{{/each}}
+ </fieldset>
+</div>
