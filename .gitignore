@@ -2,3 +2,5 @@
 *.otf
 LICENSES/
 package*.json
+OFL.txt
+assets/**/README.md
