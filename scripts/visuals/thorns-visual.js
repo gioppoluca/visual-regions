@@ -8,7 +8,7 @@ export class ThornsVisual extends BaseVisual {
   get naturalColors(){return false;}
   createDisplayObject() {
     this.generation=(this.generation??0)+1;this.layoutKey=null;this.windTime=0;
-    const root=new PIXI.Container();this.branches=root.addChild(new PIXI.Container());
+    const root=new PIXI.Container();this.shadows=root.addChild(new PIXI.Container());this.branches=root.addChild(new PIXI.Container());
     return root;
   }
   applyConfig() {
@@ -28,7 +28,8 @@ export class ThornsVisual extends BaseVisual {
       this.material=new PIXI.MeshMaterial(PIXI.Texture.WHITE,{program:PIXI.Program.from(THORNS_VERTEX,THORNS_FRAGMENT),
         uniforms:{uAtlas:atlas.texture,uHeight:atlas.heightTexture,uTexel:[1/atlas.width,1/atlas.height],
           uBarkColors:new Float32Array(9),uLight:[0,0,1],uRelief:0,
-          uCellSize:[0.25,1/atlas.rows],uWindStrength:0,uWindTime:this.windTime,uNaturalColors:this.naturalColors?1:0}});
+          uCellSize:[0.25,1/atlas.rows],uWindStrength:0,uWindTime:this.windTime,uNaturalColors:this.naturalColors?1:0,
+          uShadow:0,uShadowOpacity:0}});
       this.mesh=this.branches.addChild(new PIXI.Mesh(geometry,this.material));this.mesh.eventMode="none";this.updateUniforms();
     }).catch(error=>{if(generation===this.generation)reportError(error,"Loading thorns atlas");});
   }
@@ -38,6 +39,16 @@ export class ThornsVisual extends BaseVisual {
     Object.assign(this.material.uniforms,{uBarkColors:new Float32Array([d.color,d.color2,d.color3].flatMap(hex=>[1,3,5].map(i=>Number.parseInt(hex.slice(i,i+2),16)/255))),
       uWindStrength:d.windEnabled?d.windStrength:0,uWindTime:this.windTime,
       uRelief:d.relief,uLight:[Math.cos(angle)/length,Math.sin(angle)/length,1.2/length]});
+    if(d.shadowEnabled&&!this.shadowMesh){
+      this.shadowMaterial=new PIXI.MeshMaterial(PIXI.Texture.WHITE,{program:PIXI.Program.from(THORNS_VERTEX,THORNS_FRAGMENT),uniforms:{...this.material.uniforms}});
+      this.shadowMesh=this.shadows.addChild(new PIXI.Mesh(this.mesh.geometry,this.shadowMaterial));this.shadowMesh.eventMode="none";
+    }
+    if(this.shadowMesh){
+      this.shadowMesh.visible=d.shadowEnabled;
+      const distance=d.shadowDistance*canvas.grid.size/100;
+      this.shadowMesh.position.set(-Math.cos(angle)*distance,-Math.sin(angle)*distance);
+      Object.assign(this.shadowMaterial.uniforms,this.material.uniforms,{uShadow:1,uShadowOpacity:d.shadowOpacity});
+    }
   }
   updateWindTicker() {
     const d=this.config,moving=d.density>0&&d.windEnabled&&d.windStrength>0&&d.windSpeed>0;
@@ -48,7 +59,9 @@ export class ThornsVisual extends BaseVisual {
     // Both sine frequencies repeat after 100 main cycles; keep GPU phase precise.
     this.windTime=(this.windTime+Math.min(deltaMS,100)/1000*this.config.windSpeed*Math.PI*2)%(Math.PI*200);
     if(this.material)this.material.uniforms.uWindTime=this.windTime;
+    if(this.shadowMaterial)this.shadowMaterial.uniforms.uWindTime=this.windTime;
   }
-  clearMesh(){this.mesh?.destroy({children:true});this.material?.destroy();this.mesh=this.material=null;this.patchCount=0;}
-  destroy(){this.generation=(this.generation??0)+1;this.clearMesh();super.destroy();this.branches=null;this.layoutKey=null;}
+  clearMesh(){this.shadowMesh?.destroy({children:true});this.shadowMaterial?.destroy();this.shadowMesh=this.shadowMaterial=null;
+    this.mesh?.destroy({children:true});this.material?.destroy();this.mesh=this.material=null;this.patchCount=0;}
+  destroy(){this.generation=(this.generation??0)+1;this.clearMesh();super.destroy();this.branches=this.shadows=null;this.layoutKey=null;}
 }

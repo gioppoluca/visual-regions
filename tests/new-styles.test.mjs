@@ -24,7 +24,6 @@ globalThis.game={i18n:{localize:k=>k,format:k=>k}};
 const ticks=new Set();globalThis.canvas={grid:{size:100},primary:new Container(),app:{ticker:{deltaMS:16,add:f=>ticks.add(f),remove:f=>ticks.delete(f)}}};
 const {WildThornsBehavior}=await import('../scripts/behaviors/wild-thorns-behavior.js');
 const {CrystalFrostBehavior}=await import('../scripts/behaviors/crystal-frost-behavior.js');
-const {ArcaneRunesBehavior}=await import('../scripts/behaviors/arcane-runes-behavior.js');
 const {BasaltLavaBehavior}=await import('../scripts/behaviors/basalt-lava-behavior.js');
 const {CrystalFrostVisual}=await import('../scripts/visuals/crystal-frost-visual.js');
 const {BasaltLavaVisual}=await import('../scripts/visuals/basalt-lava-visual.js');
@@ -43,7 +42,7 @@ const region={document:{elevation:{bottom:7},polygonTree:tree}};
 test('new public styles and native names are registered and their default sizes pass joint validation',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../module.json',import.meta.url)));
   const hooks=await readFile(new URL('../scripts/hooks.js',import.meta.url),'utf8');
-  for(const [id,Model]of [['wildThorns',WildThornsBehavior],['crystalFrost',CrystalFrostBehavior],['arcaneRunes',ArcaneRunesBehavior],['basaltLava',BasaltLavaBehavior]]){
+  for(const [id,Model]of [['wildThorns',WildThornsBehavior],['crystalFrost',CrystalFrostBehavior],['basaltLava',BasaltLavaBehavior]]){
     assert.ok(id in manifest.documentTypes.RegionBehavior);assert.ok(hooks.includes(`visualRegistry.register("${id}"`));
     assert.doesNotThrow(()=>Model.validateJoint(defaults(Model)));
     for(const lang of ['en','it']){
@@ -82,12 +81,12 @@ test('basalt lava keeps the original cracks material separate, pauses/resumes an
   d.speed=.1;v.update({system:d});assert.equal(ticks.size,1);v.destroy();v.destroy();assert.equal(ticks.size,0);
 });
 
-test('Arcane Sigils contains 24 usable original SDF glyphs; loader and layout support holes and concave areas',async()=>{
+test('Arcane Sigils contains 26 usable original SDF glyphs; loader and layout support holes and concave areas',async()=>{
   const d=JSON.parse(await readFile(new URL('../assets/runes/arcane-sigils/atlas.json',import.meta.url)));
   const png=await readFile(new URL('../assets/runes/arcane-sigils/atlas.png',import.meta.url));
   assert.equal(png.readUInt32BE(16),d.atlas.width);assert.equal(png.readUInt32BE(20),d.atlas.height);assert.equal(png[25],6);
-  assert.equal(d.atlas.type,'sdf');assert.equal(d.glyphs.length,24);assert.equal(new Set(d.glyphs.map(g=>g.unicode)).size,24);
-  assert.equal(runeFonts.choices()['arcane-sigils'],'Arcane Sigils');assert.equal(defaults(ArcaneRunesBehavior).font,'arcane-sigils');
+  assert.equal(d.atlas.type,'sdf');assert.equal(d.glyphs.length,26);assert.equal(new Set(d.glyphs.map(g=>g.unicode)).size,26);
+  assert.equal(runeFonts.choices()['arcane-sigils'],'Arcane Sigils');
   const originalFetch=globalThis.fetch,originalBitmap=globalThis.createImageBitmap;
   globalThis.fetch=async()=>({ok:true,json:async()=>d,blob:async()=>({})});
   globalThis.createImageBitmap=async()=>({width:d.atlas.width,height:d.atlas.height});
@@ -107,9 +106,9 @@ test('wild brambles ship a complete transparent 4 by 4 sprite atlas',async()=>{
   assert.ok(d.texture.endsWith('/assets/wild-thorns/brambles.png'));
 });
 
-test('all four configuration sheets resolve labels and help in English and Italian',async()=>{
+test('all three configuration sheets resolve labels and help in English and Italian',async()=>{
   for(const [file,klass,Model,type]of [['wild-thorns','WildThornsConfig',WildThornsBehavior,'wildThorns'],['crystal-frost','CrystalFrostConfig',CrystalFrostBehavior,'crystalFrost'],
-    ['arcane-runes','ArcaneRunesConfig',ArcaneRunesBehavior,'arcaneRunes'],['basalt-lava','BasaltLavaConfig',BasaltLavaBehavior,'basaltLava']]){
+    ['basalt-lava','BasaltLavaConfig',BasaltLavaBehavior,'basaltLava']]){
     const mod=await import(`../scripts/sheets/${file}-config.js`),sheet=new mod[klass]();
     sheet.document={type:`visual-regions.${type}`,system:{toObject:()=>defaults(Model),schema:{fields:Model.defineSchema()}}};
     const c=await sheet._prepareContext({}),keys=c.styleHint?[c.styleHint]:[];

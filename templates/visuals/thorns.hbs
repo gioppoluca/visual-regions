@@ -45,6 +45,21 @@
     </div>
   </fieldset>
   <fieldset>
+    <legend>{{localize "VISUAL_REGIONS.Thorns.Shadow"}}</legend>
+    <div class="form-group">
+      <label>{{localize "VISUAL_REGIONS.Thorns.ShadowEnabled"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.shadowEnabled" {{checked visual.shadowEnabled}}></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Thorns.Help.shadowEnabled"}}</p>
+    </div>
+    {{#each shadowControls}}
+    <div class="form-group">
+      <label>{{localize label}}</label>
+      <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
+      <p class="hint">{{localize hint}}</p>
+    </div>
+    {{/each}}
+  </fieldset>
+  <fieldset>
     <legend>{{localize "VISUAL_REGIONS.Thorns.Motion"}}</legend>
     <div class="form-group">
       <label>{{localize "VISUAL_REGIONS.Thorns.WindEnabled"}}</label>

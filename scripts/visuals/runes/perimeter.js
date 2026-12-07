@@ -55,7 +55,7 @@ export function sampleRunePath(path,distance) {
 }
 
 /** Reject overlapping glyph rectangles, especially around bends and narrow channels. */
-function overlaps(a,b) {
+export function overlaps(a,b) {
   if(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom)return false;
   for(const q of [a.quad,b.quad])for(let i=0;i<4;i++) {
     const p=q[i],next=q[(i+1)%4],nx=next.y-p.y,ny=p.x-next.x;

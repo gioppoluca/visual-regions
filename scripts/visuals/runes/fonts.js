@@ -46,17 +46,27 @@ export function loadRuneFont(id) {
   if(loaded.has(id))return loaded.get(id);
   const definition=runeFonts.get(id);
   if(!definition)return Promise.reject(new Error(`Unknown rune font: ${id}`));
-  const promise=Promise.all([fetch(definition.metadata).then(response=>{
+  const promise=loadFontPack(definition).catch(error=>{loaded.delete(id);throw error;});
+  loaded.set(id,promise);return promise;
+}
+let fallback;
+export function loadRuneFallback(){
+  if(!fallback)fallback=loadFontPack({id:"text-fallback",
+    image:`modules/${MODULE_ID}/assets/runes/text-fallback/atlas.png`,
+    metadata:`modules/${MODULE_ID}/assets/runes/text-fallback/atlas.json`}).catch(error=>{fallback=null;throw error;});
+  return fallback;
+}
+function loadFontPack(definition){
+  return Promise.all([fetch(definition.metadata).then(response=>{
     if(!response.ok)throw new Error(`Cannot load rune metadata: ${response.status}`);
     return response.json();
   }),loadDistanceTexture(definition.image)]).then(([data,texture])=>{
     const a=data.atlas;
     if(!["mtsdf","sdf"].includes(a?.type)||a.yOrigin!=="bottom"||!(a.distanceRange>0)||!(a.size>0)
-      ||a.width!==texture.width||a.height!==texture.height)throw new Error(`Invalid distance-field rune atlas: ${id}`);
+      ||a.width!==texture.width||a.height!==texture.height)throw new Error(`Invalid distance-field rune atlas: ${definition.id}`);
     const byCode=new Map(data.glyphs.map(g=>[g.unicode,g]));
-    const glyphs=definition.characters.map(code=>byCode.get(code)).filter(g=>g?.planeBounds&&g?.atlasBounds);
-    if(!glyphs.length)throw new Error(`Rune font has no drawable characters: ${id}`);
-    return {definition,data,texture,glyphs};
-  }).catch(error=>{loaded.delete(id);throw error;});
-  loaded.set(id,promise);return promise;
+    const glyphs=(definition.characters??[...byCode.keys()]).map(code=>byCode.get(code)).filter(g=>g?.planeBounds&&g?.atlasBounds);
+    if(!glyphs.length)throw new Error(`Rune font has no drawable characters: ${definition.id}`);
+    return {definition,data,texture,glyphs,byCode};
+  });
 }

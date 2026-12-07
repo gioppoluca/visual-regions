@@ -40,7 +40,7 @@ test('derived height is zero in transparent gaps and rises toward a stem center'
   assert.equal(at(0,0),0);assert.ok(at(16,16)>at(8,16));assert.ok(at(16,16)>0);assert.deepEqual(pixels,before);
   assert.equal(at(8,16),at(23,16));assert.ok(map.every((v,i)=>i%4!==3||v===255));
 });
-class Container {children=[];alpha=1;addChild(c){this.children.push(c);c.parent=this;return c;}sortChildren(){}destroy(){for(const c of [...this.children])c.destroy();if(this.parent)this.parent.children.splice(this.parent.children.indexOf(this),1);this.destroyed=true;}}
+class Container {children=[];alpha=1;position={set(x,y){this.x=x;this.y=y;}};addChild(c){this.children.push(c);c.parent=this;return c;}sortChildren(){}destroy(){for(const c of [...this.children])c.destroy();if(this.parent)this.parent.children.splice(this.parent.children.indexOf(this),1);this.destroyed=true;}}
 class Geometry{attributes={};addAttribute(k,data,size){this.attributes[k]={data,size};return this;}addIndex(data){this.indices=data;return this;}dispose(){this.disposed=true;}}
 class Material{constructor(texture,{uniforms}){this.uniforms=uniforms;}destroy(){this.destroyed=true;}}
 class Mesh extends Container{constructor(geometry,shader){super();Object.assign(this,{geometry,shader});}destroy(){this.geometry.dispose();super.destroy();}}
@@ -59,6 +59,8 @@ globalThis.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:Container},g
 globalThis.game={i18n:{localize:k=>k,format:k=>k}};
 let adds=0;const ticks=new Set();globalThis.canvas={grid:{size:100},primary:new Container(),app:{ticker:{deltaMS:16,add:f=>{adds++;ticks.add(f);},remove:f=>ticks.delete(f)}}};
 const {ThornsBehavior}=await import('../scripts/behaviors/thorns-behavior.js');
+const {WildThornsBehavior}=await import('../scripts/behaviors/wild-thorns-behavior.js');
+const {WildThornsVisual}=await import('../scripts/visuals/wild-thorns-visual.js');
 const {ThornsVisual}=await import('../scripts/visuals/thorns-visual.js');
 const {ThornsConfig}=await import('../scripts/sheets/thorns-config.js');
 const defaults=()=>Object.fromEntries(Object.entries(ThornsBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
@@ -91,7 +93,7 @@ test('native scrollable form and all labels/help resolve; size validation and no
   const sheet=new ThornsConfig();sheet.document={type:'visual-regions.thorns',system:{toObject:defaults,schema:{fields:ThornsBehavior.defineSchema()}}};
   const c=await sheet._prepareContext({});assert.ok(ThornsConfig.PARTS.form.classes.includes('scrollable'));assert.ok(!('particlesAboveTokens' in defaults()));
   const template=await readFile(new URL('../templates/visuals/thorns.hbs',import.meta.url),'utf8');
-  const keys=[...template.matchAll(/"(VISUAL_REGIONS\.[A-Za-z.]+)"/g)].map(m=>m[1]);for(const row of c.palette)keys.push(row.label);for(const row of [...c.scatterControls,...c.reliefControls,...c.windControls])keys.push(row.label,row.hint);
+  const keys=[...template.matchAll(/"(VISUAL_REGIONS\.[A-Za-z.]+)"/g)].map(m=>m[1]);for(const row of c.palette)keys.push(row.label);for(const row of [...c.scatterControls,...c.reliefControls,...c.windControls,...c.shadowControls])keys.push(row.label,row.hint);
   for(const lang of ['en','it']){const data=JSON.parse(await readFile(new URL(`../lang/${lang}.json`,import.meta.url)));for(const key of keys){let v=data;for(const p of key.split('.'))v=v?.[p];assert.equal(typeof v,'string',`${lang}: ${key}`);}}
   assert.doesNotThrow(()=>ThornsBehavior.validateJoint(defaults()));assert.throws(()=>ThornsBehavior.validateJoint({...defaults(),minSize:200,maxSize:100}),/InvalidSizes/);
   const hooks=await readFile(new URL('../scripts/hooks.js',import.meta.url),'utf8');assert.match(hooks,/model: ThornsBehavior, visual: ThornsVisual, sheet: ThornsConfig, developerOnly: false/);
@@ -163,4 +165,25 @@ test('optional wind starts only its ticker, preserves geometry, pauses and clean
   d.windSpeed=.15;v.update({system:d});assert.equal(ticks.size,1);assert.equal(v.windTime,time);
   d.windStrength=0;v.update({system:d});assert.equal(ticks.size,0);assert.equal(v.material.uniforms.uWindStrength,0);
   d.windStrength=.5;v.update({system:d});assert.equal(ticks.size,1);d.density=0;v.update({system:d});assert.equal(ticks.size,0);v.destroy();assert.equal(ticks.size,0);assert.equal(canvas.primary.children.length,0);
+});
+
+test('optional shadows on both thorn styles share branch geometry, follow wind and clean up',async()=>{
+  for(const [Model,Visual]of [[ThornsBehavior,ThornsVisual],[WildThornsBehavior,WildThornsVisual]]){
+    const d=Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+    assert.equal(d.shadowEnabled,false);
+    const v=new Visual(region,{system:d});v.mount(canvas.primary);await flush();const mesh=v.mesh,geometry=mesh.geometry;
+    assert.ok(!v.shadowMesh);assert.equal(ticks.size,0);
+    Object.assign(d,{shadowEnabled:true,shadowDistance:12,shadowOpacity:.35,lightAngle:0,windEnabled:true});v.update({system:d});
+    assert.equal(v.shadowMesh.geometry,geometry);assert.equal(v.mesh,mesh);assert.equal(v.shadowMaterial.uniforms.uShadow,1);
+    assert.equal(v.shadowMesh.position.x,-12);assert.ok(Math.abs(v.shadowMesh.position.y)<1e-6);assert.equal(v.shadowMaterial.uniforms.uShadowOpacity,.35);
+    const material=v.shadowMaterial,shadow=v.shadowMesh;v.animate(100);
+    assert.equal(material.uniforms.uWindTime,v.material.uniforms.uWindTime);assert.ok(material.uniforms.uWindTime>0);
+    assert.equal(material.uniforms.uWindStrength,v.material.uniforms.uWindStrength);assert.equal(ticks.size,1);
+    d.lightAngle=90;v.update({system:d});assert.ok(Math.abs(shadow.position.x)<1e-6);assert.equal(shadow.position.y,-12);
+    d.windSpeed=0;v.update({system:d});assert.equal(ticks.size,0);const phase=material.uniforms.uWindTime;v.animate(100);assert.equal(material.uniforms.uWindTime,phase);
+    d.shadowEnabled=false;v.update({system:d});assert.equal(shadow.visible,false);assert.equal(v.mesh,mesh);
+    d.shadowEnabled=true;v.update({system:d});assert.equal(shadow.visible,true);assert.equal(v.shadowMesh,shadow);
+    d.seed=123;v.update({system:d});await flush();assert.ok(material.destroyed&&shadow.destroyed);assert.equal(v.shadowMesh.geometry,v.mesh.geometry);
+    v.destroy();v.destroy();assert.equal(canvas.primary.children.length,0);assert.equal(ticks.size,0);
+  }
 });

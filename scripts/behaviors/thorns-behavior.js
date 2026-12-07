@@ -9,6 +9,7 @@ export class ThornsBehavior extends BaseVisualBehavior {
       opacity:number(1,0,1),density:number(1.5,0,6),minSize:number(100,20,600),maxSize:number(170,20,600),
       seed:new f.NumberField({required:true,nullable:false,initial:1,min:1,max:2147483647,integer:true}),
       relief:number(0.8,0,2),lightAngle:number(225,0,360),
+      shadowEnabled:new f.BooleanField({initial:false}),shadowOpacity:number(0.4,0,1),shadowDistance:number(6,0,100),
       windEnabled:new f.BooleanField({initial:false}),windStrength:number(0.5,0,1),windSpeed:number(0.08,0,0.3),
       texture:new f.FilePathField({required:true,nullable:false,blank:true,initial:THORNS_ATLAS,categories:["IMAGE"]}),
       atlasRows:new f.NumberField({required:true,nullable:false,initial:4,min:1,max:64,integer:true})};

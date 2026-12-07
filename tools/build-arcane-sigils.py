@@ -1,4 +1,4 @@
-"""Build 24 original decorative glyphs as an RGBA signed-distance atlas.
+"""Build 26 original decorative glyphs as an RGBA signed-distance atlas.
 
 Requires Pillow, numpy and scipy. RGB repeat the signed distance; alpha contains
 the same true distance for the existing rune glow shader. No external font is used.
@@ -12,13 +12,13 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 
-CELL, SCALE, COLS, ROWS, EM, RANGE = 128, 4, 6, 4, 96, 32
+CELL, SCALE, COLS, ROWS, EM, RANGE = 128, 4, 6, 5, 96, 32
 target = Path(__file__).resolve().parents[1] / "assets/runes/arcane-sigils"
 target.mkdir(parents=True, exist_ok=True)
 atlas = np.zeros((ROWS * CELL, COLS * CELL, 4), dtype=np.uint8)
 glyphs = []
 
-for index in range(24):
+for index in range(26):
     image = Image.new("L", (CELL * SCALE, CELL * SCALE))
     draw = ImageDraw.Draw(image)
 
@@ -91,8 +91,12 @@ for index in range(24):
         line([(40,32),(40,96),(84,73),(60,56),(84,32)]); dot(89,96)
     elif index == 22:
         diamond(w=27,h=32); line([(45,80),(83,48)]); dot(45,48); dot(83,80)
-    else:
+    elif index == 23:
         line([(38,89),(64,31),(90,89)]); arc(64,70,15,0,360); line([(64,85),(64,101)]); dot(64,22)
+    elif index == 24:
+        diamond(64,64,23,30); line([(42,40),(86,88)]); circle(64,64,9); dot(38,96)
+    else:
+        arc(64,64,27,30,330); line([(41,49),(87,79)]); line([(64,28),(64,100)]); dot(91,36)
 
     mask = np.array(image) > 127
     distance = (distance_transform_edt(mask) - distance_transform_edt(~mask)) / SCALE

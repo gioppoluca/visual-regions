@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#171c23}canvas{display:block}</style></head><body>
+<!-- Serve the module root, also mapping /modules/visual-regions/ to that root. -->
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="/node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+const warnings=[];window.ui={notifications:{warn:m=>warnings.push(m)}};
+window.game={user:{isGM:true},i18n:{localize:k=>k,format:(k,d)=>k+' '+JSON.stringify(d)}};
+const app=new PIXI.Application({width:1200,height:940,backgroundColor:0x171c23,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {RunesVisual}=await import('/scripts/visuals/runes-visual.js');
+const {loadRuneFallback}=await import('/scripts/visuals/runes/fonts.js');
+const ids=['alcarin','noto-runic','arcane-sigils','chymic','umberune','hayghin-daedric'];
+const text='AbZ 09!? “Go” — …',visuals=[],holes=[];
+const background=new PIXI.Graphics();app.stage.addChild(background);
+background.lineStyle(1,0x354352,.4);for(let x=0;x<1200;x+=50)background.moveTo(x,0).lineTo(x,940);for(let y=0;y<940;y+=50)background.moveTo(0,y).lineTo(1200,y);
+const inside=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(v=>({X:v.x,Y:v.y})))!==0;
+for(const [i,id]of ids.entries()){
+  const x=25+(i%3)*400,y=85+Math.floor(i/3)*465;
+  const path=[[0,0],[350,0],[350,330],[260,330],[260,350],[0,350]].map(([a,b])=>({x:x+a,y:y+b}));
+  const hole=[[140,135],[200,135],[200,205],[140,205]].map(([a,b])=>({x:x+a,y:y+b}));
+  holes.push([x+170,y+170]);
+  const tree={*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>inside(p,path)&&!inside(p,hole),
+    drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}};
+  background.lineStyle(1,0x647581,.5);tree.drawShape(background);
+  const d={font:id,text,repeatText:false,color:['#e5b866','#86d1dc','#b682fa','#e5b866','#aa75ee','#ed665a'][i],opacity:1,
+    inset:30,runeSize:22,spacing:6,includeHoles:false,corners:'round',glow:1.6,glowWidth:.85,animation:'steady',animationSpeed:.2,
+    surfaceAboveTokens:false,linesEnabled:false,lineDistance:24,lineWidth:1,scrollEnabled:false,scrollSpeed:15};
+  const v=new RunesVisual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+  const label=new PIXI.Text(id,{fontSize:21,fill:0xe9e1d3});label.position.set(x,y-65);app.stage.addChild(label);
+  const plain=new PIXI.Text(text,{fontSize:16,fill:0x96a6b1});plain.position.set(x,y-35);app.stage.addChild(plain);
+}
+const flush=()=>new Promise(r=>setTimeout(r,25));
+for(let i=0;i<200&&!visuals.every(v=>v.mesh);i++)await flush();
+if(!visuals.every(v=>v.mesh))throw new Error('Custom rune text failed to load or fit: '+warnings.join());
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+app.render();window.visuals=visuals;
+window.checkRuneText=async()=>{
+  const checks=[],count=[...text].filter(c=>!/\s/u.test(c)).length,fallback=await loadRuneFallback();
+  for(const [i,v]of visuals.entries()){
+    if(v.runeCount!==count)throw new Error('Lost or duplicated characters in '+ids[i]+': '+v.runeCount);
+    const sources=v.mesh.geometry.getBuffer('aFallback').data;
+    if(!sources.some(v=>v===1)||!sources.some(v=>v===0))throw new Error('Native/fallback mixture missing');
+    if(v.material.uniforms.uFallbackAtlas!==fallback.texture)throw new Error('Fallback texture is not shared');
+    const read=()=>Array.from(app.renderer.extract.pixels(v.container)),image=read();let visible=0;
+    for(let p=3;p<image.length;p+=4)if(image[p]>128)visible++;
+    if(visible<100)throw new Error('Invisible custom inscription');
+    const geometry=v.mesh.geometry,positions=Array.from(geometry.getBuffer('aVertexPosition').data);
+    v.config.animation='pulse';v.update(v.behavior);v.animate(100);v.animate(100);
+    if(image.join()===read().join())throw new Error('Pulse did not change pixels');
+    if(positions.join()!==Array.from(geometry.getBuffer('aVertexPosition').data).join())throw new Error('Pulse moved letters');
+    v.config.scrollEnabled=true;v.update(v.behavior);v.animate(100);
+    if(positions.join()===Array.from(geometry.getBuffer('aVertexPosition').data).join())throw new Error('Scroll failed');
+    if(v.runeCount!==count||v.mesh.geometry!==geometry)throw new Error('Scroll lost text or rebuilt geometry');
+    v.config.scrollEnabled=false;v.config.animation='steady';v.update(v.behavior);
+    checks.push({font:ids[i],characters:v.runeCount,visiblePixels:visible,mixedAtlases:true,pulse:true,scroll:true});
+  }
+  const frame=PIXI.RenderTexture.create({width:1200,height:940});
+  const stage=()=>{app.renderer.render(app.stage,{renderTexture:frame});return app.renderer.extract.pixels(frame);};
+  const before=stage();for(const v of visuals)v.container.visible=false;const after=stage();for(const v of visuals)v.container.visible=true;
+  for(const [x,y]of [...holes,[5,500],[1190,500]]){
+    const p=(y*1200+x)*4;if(before.slice(p,p+4).join()!==after.slice(p,p+4).join())throw new Error('Hole or exterior changed');
+  }
+  frame.destroy(true);
+  const v=visuals[0],initialWarnings=warnings.length;
+  v.config.text='A 🐉 B';v.update(v.behavior);await flush();
+  if(v.mesh||v.runeCount!==0||warnings.length!==initialWarnings+1)throw new Error('Unsupported text was silently shortened');
+  v.config.text='X'.repeat(1000);v.update(v.behavior);await flush();const warningCount=warnings.length;
+  for(let i=0;i<20;i++)v.animate(100);
+  if(v.mesh||v.runeCount!==0||warnings.length!==warningCount)throw new Error('Unfitted text truncates or spams warnings');
+  v.config.text='AB';v.config.repeatText=true;v.update(v.behavior);await flush();
+  if(v.runeCount<=2||v.runeCount%2!==0)throw new Error('Repeat cut an inscription');
+  v.config.text='';v.update(v.behavior);await flush();
+  if(!v.mesh||v.mesh.geometry.getBuffer('aFallback').data.some(v=>v!==0))throw new Error('Legacy decorative mode failed');
+  v.config.text=text;v.config.repeatText=false;v.update(v.behavior);await flush();
+  app.render();return {webgl:2,checks,holes:true,exterior:true,unsupportedReported:true,unfittedReportedOnce:true,completeRepeats:true,decorativeMode:true};
+};
+window.ready=true;
+</script></body></html>

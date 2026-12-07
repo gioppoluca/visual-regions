@@ -167,6 +167,17 @@ test('parallel lines use symmetric offsets, omit an outside line and respect tog
   d.linesEnabled=false;v.update({system:d});assert.equal(v.lines.commands.length,0);v.destroy();
 });
 
+test('inner and outer lines can be shown independently without rebuilding the runes',async()=>{
+  const d={...defaults(),linesEnabled:true,glow:0,corners:'sharp',lineDistance:20},v=new RunesVisual({document:{elevation:{bottom:0},polygonTree:tree([{path:outer,isHole:false}])}},{system:d});
+  v.mount(canvas.primary);await flush();const geometry=v.mesh.geometry;
+  const minX=()=>Math.min(...v.lines.commands.flatMap(c=>c.move??c.line??[]).filter((_,i)=>i%2===0));
+  d.outerLineEnabled=false;v.update({system:d});assert.equal(v.lines.commands.filter(c=>c.close).length,1);assert.equal(minX(),50);
+  d.innerLineEnabled=false;d.outerLineEnabled=true;v.update({system:d});assert.equal(v.lines.commands.filter(c=>c.close).length,1);assert.equal(minX(),10);
+  d.outerLineEnabled=false;v.update({system:d});assert.equal(v.lines.commands.length,0);
+  d.innerLineEnabled=true;d.outerLineEnabled=true;v.update({system:d});assert.equal(v.lines.commands.filter(c=>c.close).length,2);
+  assert.equal(v.mesh.geometry,geometry);v.destroy();
+});
+
 test('moving runes reuse the mesh, pause/resume/reverse without jumps and leave lines stationary',async()=>{
   const d={...defaults(),scrollEnabled:true,scrollSpeed:20,linesEnabled:true,animationSpeed:0},v=new RunesVisual({document:{elevation:{bottom:0},polygonTree:tree([{path:outer,isHole:false}])}},{system:d});
   v.mount(canvas.primary);await flush();const mesh=v.mesh,geometry=mesh.geometry,lines=JSON.stringify(v.lines.commands);

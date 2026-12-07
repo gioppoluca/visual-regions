@@ -145,13 +145,13 @@
         "Name": "Crystal frost",
         "Description": "Large six-armed ice crystals over a translucent frost film, with relief and optional growth and glints."
       },
-      "ArcaneRunes": {
-        "Name": "Arcane runes",
-        "Description": "Original geometric sigils with violet glow following the Region perimeter and optional holes."
-      },
       "BasaltLava": {
         "Name": "Basalt lava",
         "Description": "Dark fixed basalt islands with beveled rims over animated incandescent channels. Covers the floor inside the Region."
+      },
+      "Inscriptions": {
+        "Name": "Runic inscriptions",
+        "Description": "Random glyphs or custom text inside the Region, with optional etched relief."
       }
     },
     "Settings": {
@@ -464,7 +464,7 @@
       "animationSpeed": "Animation speed",
       "AboveTokens": "Runes above tokens",
       "Help": {
-        "font": "Choose Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune or Hayghin Daedric. The sequence is decorative: it does not translate text or use combining marks.",
+        "font": "Choose Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune or Hayghin Daedric. Custom Latin text uses decorative letter substitution. Missing digits and punctuation use the shared readable fallback.",
         "inset": "Distance from the edge to the strip center, as a percentage of grid size (100 = one cell). Outer contours shrink and holes expand. Paths disappear where space is insufficient: reduce distance or font size.",
         "runeSize": "Font em size as a percentage of grid size. Visible size depends on the glyph. Allow enough distance from the edge for runes and their glow.",
         "spacing": "Additional gap between glyph cells as a percentage of grid size. Symbols are evenly distributed on each contour; maximum 2048 runes per behavior.",
@@ -475,19 +475,37 @@
         "animation": "Changes brightness only: steady, collective pulse or a pulse traveling around each contour. Symbol scrolling is enabled separately.",
         "animationSpeed": "Cycles per second. 0 freezes the current animation phase; has no effect in steady mode.",
         "aboveTokens": "Draws runes above or below tokens at the region’s bottom elevation.",
-        "linesEnabled": "One line toward the boundary and one toward the interior, matching the rune color. Lines remain stationary during scrolling and respect holes, corners and the region mask.",
+        "linesEnabled": "Enable the selected parallel lines, matching the rune color. Lines remain stationary during scrolling and respect holes, corners and the Region mask.",
         "lineDistance": "Distance of each line from the rune center path, as a percentage of grid size (100 = one cell). Both lines are equally spaced. If this exceeds the edge inset, the outer line is omitted; the inner line can also disappear in narrow areas.",
         "lineWidth": "Width as a percentage of grid size. Lines share rune color, opacity and glow settings. Clearance between line and glyph also depends on font size.",
         "scrollEnabled": "Moves symbols around each closed contour while preserving their order and shape. Runes rotate to follow the path. At sharp corners or where they do not fit they are temporarily omitted. Disabling freezes the current position.",
-        "scrollSpeed": "Percent of grid size per second: 100 travels one grid cell per second. Positive and negative select opposite directions; 0 freezes motion without resetting it. Independent from light animation. Cost increases with rune count."
+        "scrollSpeed": "Percent of grid size per second: 100 travels one grid cell per second. Positive and negative select opposite directions; 0 freezes motion without resetting it. Independent from light animation. Cost increases with rune count.",
+        "text": "Leave blank for the automatic decorative sequence. Otherwise enter up to 2000 characters. Latin letters map to rune symbols; spaces, digits and punctuation are preserved. Native rune characters can also be entered directly.",
+        "repeatText": "Repeat complete copies around each contour, with a separating space. Unchecked places the text once per contour. Copies that cannot fit completely are omitted.",
+        "etched": "Add dark grooves and directional bevel highlights to the glyphs. Glow intensity and width remain active: combine engraving with glow, or set glow to 0 for an unlit engraving. The map image is unchanged.",
+        "etchDepth": "Etched only. Increase the groove shading and bevel contrast; zero gives flat shading.",
+        "bevelWidth": "Etched only. Width of the inner beveled edge, in pixels at a 100-pixel grid.",
+        "lightAngle": "Etched only. Direction of the simulated light in scene coordinates; does not create a Foundry light.",
+        "outerLineEnabled": "The line between the rune path and the nearest boundary, including hole boundaries. Omitted if its distance would place it outside the filled Region.",
+        "innerLineEnabled": "The line on the other side of the rune path, farther into the filled Region. It can disappear where there is insufficient space."
       },
       "Lines": "Parallel lines",
-      "LinesEnabled": "Show both lines",
+      "LinesEnabled": "Enable parallel lines",
       "lineDistance": "Line distance from path",
       "lineWidth": "Line width",
       "Scroll": "Rune scrolling",
       "ScrollEnabled": "Scroll runes",
-      "scrollSpeed": "Scroll speed"
+      "scrollSpeed": "Scroll speed",
+      "Text": "Custom text",
+      "RepeatText": "Repeat text",
+      "UnsupportedText": "These characters are unavailable in the selected rune font: {characters}.",
+      "TextDoesNotFit": "The full inscription does not fit on at least one selected contour. Reduce rune size, spacing or inset, or shorten the text.",
+      "Etched": "Etched",
+      "etchDepth": "Etch depth",
+      "bevelWidth": "Bevel width",
+      "lightAngle": "Light angle",
+      "OuterLineEnabled": "Show outer line",
+      "InnerLineEnabled": "Show inner line"
     },
     "Thorns": {
       "Hint": "Persistent tangles with three balanced colors. Centers are scattered inside the region, avoiding holes; whole images can extend beyond every boundary. Optional breeze moves the tips very slightly.",
@@ -516,7 +534,10 @@
         "atlasRows": "4 for the bundled image. Image height = width / 4 × rows. N rows are supported with square cells.",
         "windEnabled": "Slow, minimal motion with different phases per group. Each image center stays anchored while outer parts deform slightly. Does not move group centers or create fades. Initially off.",
         "windStrength": "0 restores the static shape. At 1, maximum displacement per axis is about 0.8% of image side; 0.5 is a very gentle breeze. Relief follows the same bark deformation.",
-        "windSpeed": "Main cycles per second: 0.08 is about 12.5 seconds per cycle. 0 freezes the current phase; strength 0 or disabling breeze restores the static shape. Changing speed preserves phase."
+        "windSpeed": "Main cycles per second: 0.08 is about 12.5 seconds per cycle. 0 freezes the current phase; strength 0 or disabling breeze restores the static shape. Changing speed preserves phase.",
+        "shadowEnabled": "Optional shadow beneath each thorn group. It follows the same wind movement and extends opposite the light angle. Disabled by default.",
+        "shadowOpacity": "Darkness of the shadow. Overall opacity also affects it.",
+        "shadowDistance": "Offset from the branches as a percentage of grid size (100 = one cell). Direction follows the opposite of the light angle in Appearance and relief."
       },
       "Colors": {
         "1": "Color 1",
@@ -526,7 +547,11 @@
       "Motion": "Subtle motion",
       "WindEnabled": "Enable a gentle breeze",
       "windStrength": "Motion strength",
-      "windSpeed": "Motion speed"
+      "windSpeed": "Motion speed",
+      "Shadow": "Shadow",
+      "ShadowEnabled": "Enable shadow",
+      "shadowOpacity": "Shadow opacity",
+      "shadowDistance": "Shadow distance"
     },
     "Spikes": {
       "Hint": "Whole spikes on a staggered lattice. Centers stay inside the Region, excluding holes; images may protrude past its boundary. Only visual: no damage or movement rules.",
@@ -1121,14 +1146,42 @@
     "CrystalFrost": {
       "Hint": "Six-fold branched ice crystals inspired by the module banner. Crystal size controls their span; fine detail adds secondary needles. The original ground remains visible through the film. Rendering stays below tokens, with feathered edges and empty holes."
     },
-    "ArcaneRunes": {
-      "Hint": "Original Arcane Sigils atlas, inspired by the generated banner rather than an identified typeface. Violet glow, steady illumination and no parallel lines are the defaults. All existing rune layout, holes, pulse, chase and scrolling controls remain available. This font is also selectable in the original Runes style."
-    },
     "BasaltLava": {
       "Hint": "A full basalt-and-lava surface clipped to the Region, with empty holes and tokens above it. Dark rock islands stay fixed; only the recessed molten material moves. Cell size and crack width control the balance between rock and lava. Set speed to zero to freeze the lava.",
       "CrustColor": "Basalt color",
       "Relief": "Rock relief",
       "ReliefHint": "Shading of the fixed chipped crust and bevels. Zero flattens the rock lighting."
+    },
+    "Inscriptions": {
+      "Hint": "Scatter fixed random glyphs or write custom text in rows inside the Region. All glyphs stay within the padded area, including holes. Etching is optional; the default is luminous writing.",
+      "Content": "Content",
+      "Mode": "Placement mode",
+      "Modes": {
+        "random": "Random runes",
+        "text": "Custom text in rows"
+      },
+      "Placement": "Interior placement",
+      "Material": "Material",
+      "runeSize": "Rune size",
+      "spacing": "Glyph spacing",
+      "lineSpacing": "Line spacing",
+      "padding": "Distance from boundaries",
+      "rotation": "Writing rotation",
+      "density": "Random rune density",
+      "seed": "Random seed",
+      "RandomRotation": "Random glyph rotation",
+      "DoesNotFit": "The inscription does not fit completely. Enter text, reduce size or padding, or enlarge the Region. Random runes may also need a smaller size.",
+      "Help": {
+        "text": "Used in Custom text mode. Words wrap inside the Region, avoiding holes. Newlines start another row. The entire text must fit; it is not truncated.",
+        "runeSize": "Glyph size relative to a 100-pixel grid. All six registered fonts are supported.",
+        "spacing": "Extra spacing between text glyphs, or minimum separation between random glyph boxes.",
+        "lineSpacing": "Extra distance between rows in Custom text mode.",
+        "padding": "Inset from the outside boundary and from holes. Entire glyph boxes must fit inside this area.",
+        "rotation": "Rotate the writing axes for both text and random glyph placement.",
+        "density": "Requested random glyphs per grid square. Actual placement is limited by size and available space; at most 2048 glyphs.",
+        "seed": "Repeatable random arrangement. Change the seed for another distribution.",
+        "randomRotation": "Random mode only. Give each glyph its own angle; otherwise all glyphs follow the writing rotation."
+      }
     }
   },
   "TYPES": {
@@ -1161,8 +1214,8 @@
       "visual-regions.tentacles": "Visual: Tentacles",
       "visual-regions.wildThorns": "Visual: Wild brambles",
       "visual-regions.crystalFrost": "Visual: Crystal frost",
-      "visual-regions.arcaneRunes": "Visual: Arcane runes",
-      "visual-regions.basaltLava": "Visual: Basalt lava"
+      "visual-regions.basaltLava": "Visual: Basalt lava",
+      "visual-regions.inscriptions": "Visual: Runic inscriptions"
     }
   }
 }

@@ -145,13 +145,13 @@
         "Name": "Brina cristallina",
         "Description": "Grandi cristalli di ghiaccio a sei punte su una pellicola traslucida, con rilievo, crescita e scintillii opzionali."
       },
-      "ArcaneRunes": {
-        "Name": "Rune arcane",
-        "Description": "Simboli geometrici originali con bagliore viola lungo il perimetro della Region e i suoi buchi opzionali."
-      },
       "BasaltLava": {
         "Name": "Lava basaltica",
         "Description": "Placche basaltiche scure e ferme con bordi in rilievo sopra canali incandescenti animati. Copre il pavimento dentro la Region."
+      },
+      "Inscriptions": {
+        "Name": "Iscrizioni runiche",
+        "Description": "Glifi casuali o testo dentro la Region, con incisione in rilievo opzionale."
       }
     },
     "Settings": {
@@ -464,7 +464,7 @@
       "animationSpeed": "Velocità animazione",
       "AboveTokens": "Rune sopra i token",
       "Help": {
-        "font": "Scegli Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune o Hayghin Daedric. La sequenza è decorativa: non traduce testo e non contiene segni combinati.",
+        "font": "Scegli Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune o Hayghin Daedric. Il testo latino usa una sostituzione decorativa delle lettere. Cifre e punteggiatura mancanti usano il font di supporto condiviso.",
         "inset": "Distanza dal bordo al centro della striscia, in percentuale della griglia (100 = una casella). I contorni esterni si restringono e i buchi si allargano. Se lo spazio è insufficiente, il percorso scompare: riduci distanza o corpo.",
         "runeSize": "Corpo del font in percentuale della griglia. La dimensione visibile dipende dal glifo. Mantieni una distanza dal bordo sufficiente per rune e alone.",
         "spacing": "Spazio aggiuntivo tra le celle dei glifi, in percentuale della griglia. I simboli sono distribuiti uniformemente su ciascun contorno; massimo 2048 rune per comportamento.",
@@ -475,19 +475,37 @@
         "animation": "Cambia solo la luminosità: fissa, pulsazione collettiva o impulso lungo ciascun contorno. Lo scorrimento dei simboli si attiva separatamente.",
         "animationSpeed": "Cicli al secondo. 0 congela l’animazione nella fase corrente; in modalità fissa non ha effetto.",
         "aboveTokens": "Ordina le rune sopra o sotto i token, alla quota inferiore della regione.",
-        "linesEnabled": "Una linea verso il bordo e una verso l’interno, dello stesso colore delle rune. Restano ferme durante lo scorrimento e rispettano buchi, angoli e maschera della regione.",
+        "linesEnabled": "Abilita le linee parallele selezionate, dello stesso colore delle rune. Restano ferme durante lo scorrimento e rispettano buchi, angoli e maschera della regione.",
         "lineDistance": "Distanza di ciascuna linea dal percorso centrale delle rune, in percentuale della griglia (100 = una casella). Le due linee sono equidistanti. Se la distanza supera quella dal bordo, la linea esterna viene omessa; nelle strettoie anche quella interna può scomparire.",
         "lineWidth": "Spessore in percentuale della griglia. Le linee condividono colore, opacità e impostazioni del bagliore delle rune. La distanza tra linea e glifo dipende anche dal corpo del font.",
         "scrollEnabled": "Muove i simboli lungo ciascun contorno chiuso, mantenendone ordine e forma. Le rune girano seguendo il percorso. Sugli angoli acuti o dove non entrano vengono temporaneamente omesse. Disattivando si fermano nella posizione corrente.",
-        "scrollSpeed": "Percentuale di griglia al secondo: 100 percorre una casella al secondo. Positivo e negativo scelgono versi opposti; 0 ferma il movimento senza azzerarlo. Indipendente dall’animazione luminosa. Il costo aumenta con il numero di rune."
+        "scrollSpeed": "Percentuale di griglia al secondo: 100 percorre una casella al secondo. Positivo e negativo scelgono versi opposti; 0 ferma il movimento senza azzerarlo. Indipendente dall’animazione luminosa. Il costo aumenta con il numero di rune.",
+        "text": "Lascia vuoto per la sequenza decorativa automatica. Altrimenti inserisci fino a 2000 caratteri. Le lettere latine diventano simboli runici; spazi, cifre e punteggiatura sono conservati. Puoi anche inserire direttamente i caratteri runici nativi.",
+        "repeatText": "Ripete copie complete lungo ogni contorno, separate da uno spazio. Se disattivato, inserisce il testo una volta per contorno. Le copie che non entrano interamente vengono omesse.",
+        "etched": "Aggiunge solchi scuri e riflessi direzionali sui bordi dei glifi. Intensità e ampiezza del bagliore restano attive: combina incisione e bagliore, oppure imposta il bagliore a 0 per un’incisione non luminosa. L’immagine della mappa non viene modificata.",
+        "etchDepth": "Solo incisione. Aumenta ombreggiatura del solco e contrasto del bordo; zero produce un effetto piatto.",
+        "bevelWidth": "Solo incisione. Larghezza del bordo interno smussato, in pixel con griglia da 100 pixel.",
+        "lightAngle": "Solo incisione. Direzione della luce simulata nelle coordinate di scena; non crea una luce Foundry.",
+        "outerLineEnabled": "La linea tra il percorso delle rune e il bordo più vicino, inclusi i bordi dei buchi. Viene omessa se la distanza la porterebbe fuori dalla parte piena della regione.",
+        "innerLineEnabled": "La linea sul lato opposto del percorso delle rune, verso la parte piena della regione. Può scomparire dove lo spazio non è sufficiente."
       },
       "Lines": "Linee parallele",
-      "LinesEnabled": "Mostra le due linee",
+      "LinesEnabled": "Abilita linee parallele",
       "lineDistance": "Distanza delle linee dal percorso",
       "lineWidth": "Spessore delle linee",
       "Scroll": "Scorrimento delle rune",
       "ScrollEnabled": "Fai scorrere le rune",
-      "scrollSpeed": "Velocità di scorrimento"
+      "scrollSpeed": "Velocità di scorrimento",
+      "Text": "Testo personalizzato",
+      "RepeatText": "Ripeti il testo",
+      "UnsupportedText": "Questi caratteri non sono disponibili nel font runico selezionato: {characters}.",
+      "TextDoesNotFit": "L’iscrizione completa non entra in almeno uno dei contorni selezionati. Riduci dimensione, spaziatura o distanza dal bordo, oppure accorcia il testo.",
+      "Etched": "Inciso",
+      "etchDepth": "Profondità dell’incisione",
+      "bevelWidth": "Larghezza dello smusso",
+      "lightAngle": "Angolo della luce",
+      "OuterLineEnabled": "Mostra linea esterna",
+      "InnerLineEnabled": "Mostra linea interna"
     },
     "Thorns": {
       "Hint": "Intrecci persistenti con tre colori bilanciati. Centri distribuiti nella regione, evitando i buchi; immagini intere con rami che possono sporgere oltre tutti i bordi. La brezza opzionale muove appena le estremità.",
@@ -516,7 +534,10 @@
         "atlasRows": "4 per l’immagine inclusa. Altezza immagine = larghezza / 4 × righe. Sono supportate N righe, mantenendo celle quadrate.",
         "windEnabled": "Movimento lento e minimo, con fasi diverse per gruppo. Il centro dell’immagine resta ancorato; le parti periferiche si deformano leggermente. Non sposta i gruppi e non crea dissolvenze. Disattivato inizialmente.",
         "windStrength": "0 ripristina la forma statica. A 1 lo spostamento massimo per asse è circa lo 0,8% del lato dell’immagine; 0,5 è una brezza molto lieve. Il rilievo segue la stessa deformazione della corteccia.",
-        "windSpeed": "Cicli principali al secondo: 0,08 equivale a circa 12,5 secondi per ciclo. 0 congela la fase corrente; intensità 0 o brezza disattivata ripristina la forma statica. Modificare la velocità non azzera la fase."
+        "windSpeed": "Cicli principali al secondo: 0,08 equivale a circa 12,5 secondi per ciclo. 0 congela la fase corrente; intensità 0 o brezza disattivata ripristina la forma statica. Modificare la velocità non azzera la fase.",
+        "shadowEnabled": "Ombra opzionale sotto ogni gruppo di rovi. Segue lo stesso movimento del vento e si estende in direzione opposta all’angolo della luce. Disattivata per impostazione predefinita.",
+        "shadowOpacity": "Intensità dell’ombra. Anche l’opacità generale viene applicata.",
+        "shadowDistance": "Distanza dai rami come percentuale della griglia (100 = una casella). La direzione è opposta all’angolo della luce in Aspetto e rilievo."
       },
       "Colors": {
         "1": "Colore 1",
@@ -526,7 +547,11 @@
       "Motion": "Movimento lieve",
       "WindEnabled": "Abilita una lieve brezza",
       "windStrength": "Intensità del movimento",
-      "windSpeed": "Velocità del movimento"
+      "windSpeed": "Velocità del movimento",
+      "Shadow": "Ombra",
+      "ShadowEnabled": "Abilita ombra",
+      "shadowOpacity": "Opacità ombra",
+      "shadowDistance": "Distanza ombra"
     },
     "Spikes": {
       "Hint": "Punte intere su un reticolo sfalsato. I centri restano nella regione, esclusi i buchi; le immagini possono sbordare. Solo effetto visuale: nessun danno o regola di movimento.",
@@ -1121,14 +1146,42 @@
     "CrystalFrost": {
       "Hint": "Cristalli ramificati a sei punte ispirati al banner. La dimensione regola l’ampiezza dei cristalli; il dettaglio aggiunge aghi secondari. Il terreno resta visibile attraverso la pellicola. Rendering sotto i token, bordi sfumati e buchi liberi."
     },
-    "ArcaneRunes": {
-      "Hint": "Atlante originale Arcane Sigils, ispirato al banner generato e non ricavato da un font identificato. Viola, luce costante e nessuna linea parallela sono i valori iniziali. Restano disponibili disposizione, buchi, pulsazione, scia e scorrimento delle rune esistenti. Il font è selezionabile anche nello stile Rune originale."
-    },
     "BasaltLava": {
       "Hint": "Superficie completa di basalto e lava ritagliata sulla Region, con buchi liberi e token sopra. Le isole di roccia scura restano ferme; si muove solo il materiale incandescente incassato. Dimensione delle celle e larghezza delle crepe regolano il rapporto fra roccia e lava. Velocità zero congela la lava.",
       "CrustColor": "Colore del basalto",
       "Relief": "Rilievo della roccia",
       "ReliefHint": "Illuminazione della crosta scheggiata e dei bordi fermi. Zero appiattisce il rilievo."
+    },
+    "Inscriptions": {
+      "Hint": "Distribuisce glifi casuali fissi o dispone un testo personalizzato in righe dentro la Region. I glifi restano nell’area interna, evitando i buchi. L’incisione è opzionale; la scrittura è luminosa per impostazione iniziale.",
+      "Content": "Contenuto",
+      "Mode": "Modalità di disposizione",
+      "Modes": {
+        "random": "Rune casuali",
+        "text": "Testo personalizzato in righe"
+      },
+      "Placement": "Disposizione interna",
+      "Material": "Materiale",
+      "runeSize": "Dimensione delle rune",
+      "spacing": "Spaziatura dei glifi",
+      "lineSpacing": "Interlinea",
+      "padding": "Distanza dai bordi",
+      "rotation": "Rotazione della scrittura",
+      "density": "Densità delle rune casuali",
+      "seed": "Seme casuale",
+      "RandomRotation": "Rotazione casuale dei glifi",
+      "DoesNotFit": "L’iscrizione non entra interamente. Inserisci un testo, riduci dimensione o distanza dai bordi, oppure ingrandisci la Region. Anche le rune casuali possono richiedere una dimensione minore.",
+      "Help": {
+        "text": "Usato nella modalità Testo personalizzato. Le parole vanno a capo dentro la Region evitando i buchi. Un ritorno a capo avvia un’altra riga. Il testo deve entrare interamente: non viene troncato.",
+        "runeSize": "Dimensione del glifo relativa a una griglia da 100 pixel. Supporta tutti i sei font registrati.",
+        "spacing": "Spazio aggiuntivo fra i glifi del testo, oppure distanza minima fra i riquadri delle rune casuali.",
+        "lineSpacing": "Distanza aggiuntiva fra righe nella modalità Testo personalizzato.",
+        "padding": "Margine interno rispetto al bordo esterno e ai buchi. I riquadri dei glifi devono entrarvi interamente.",
+        "rotation": "Ruota gli assi della scrittura sia per il testo sia per le rune casuali.",
+        "density": "Numero desiderato di rune casuali per quadretto. Il risultato dipende da dimensione e spazio disponibile; massimo 2048 glifi.",
+        "seed": "Disposizione casuale ripetibile. Cambia il seme per un’altra distribuzione.",
+        "randomRotation": "Solo modalità casuale. Ogni glifo ha un proprio angolo; se disattivata segue la rotazione della scrittura."
+      }
     }
   },
   "TYPES": {
@@ -1161,8 +1214,8 @@
       "visual-regions.tentacles": "Visual: Tentacoli",
       "visual-regions.wildThorns": "Visual: Rovi selvatici",
       "visual-regions.crystalFrost": "Visual: Brina cristallina",
-      "visual-regions.arcaneRunes": "Visual: Rune arcane",
-      "visual-regions.basaltLava": "Visual: Lava basaltica"
+      "visual-regions.basaltLava": "Visual: Lava basaltica",
+      "visual-regions.inscriptions": "Visual: Iscrizioni runiche"
     }
   }
 }

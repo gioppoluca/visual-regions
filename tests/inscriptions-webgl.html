@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#20232a}canvas{display:block}</style></head><body>
+<!-- Serve the module root, also mapping /modules/visual-regions/ to that root. -->
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="/node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+  canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+const warnings=[];window.ui={notifications:{warn:m=>warnings.push(m)}};window.game={user:{isGM:true},i18n:{localize:k=>k,format:(k,d)=>k+JSON.stringify(d)}};
+const app=new PIXI.Application({width:1200,height:940,backgroundColor:0x20232a,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {InscriptionsBehavior}=await import('/scripts/behaviors/inscriptions-behavior.js');
+const {InscriptionsVisual}=await import('/scripts/visuals/inscriptions-visual.js');
+const {RunesBehavior}=await import('/scripts/behaviors/runes-behavior.js');
+const {RunesVisual}=await import('/scripts/visuals/runes-visual.js');
+const {loadRuneFont}=await import('/scripts/visuals/runes/fonts.js');
+const defaults=Model=>Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+// Reproducible stone floor with fine grain, to show map detail through the grooves.
+const source=document.createElement('canvas');source.width=1200;source.height=940;const ctx=source.getContext('2d');
+const image=ctx.createImageData(1200,940);let seed=17;
+for(let y=0;y<940;y++)for(let x=0;x<1200;x++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=(seed>>>24)/255;
+  const offset=Math.floor(y/78)%2?60:0,dx=(x+offset)%120,dy=y%78;
+  const line=dx<3||dy<3,c=line?51:112+noise*24+Math.sin(x*.025+y*.06)*4;
+  const p=(y*1200+x)*4;image.data[p]=c;image.data[p+1]=c+3;image.data[p+2]=c+7;image.data[p+3]=255;
+}
+ctx.putImageData(image,0,0);app.stage.addChild(new PIXI.Sprite(PIXI.Texture.from(source)));
+const inside=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(v=>({X:v.x,Y:v.y})))!==0;
+const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+function makeRegion(x,y,w=520,h=340,hole=true){
+  const path=rect(x,y,w,h),inner=rect(x+w*.6,y+h*.44,65,65);
+  return {document:{elevation:{bottom:0},polygonTree:{bounds:{x,y,width:w,height:h},
+    *[Symbol.iterator](){yield{path,isHole:false};if(hole)yield{path:inner,isHole:true};},testPoint:p=>inside(p,path)&&!(hole&&inside(p,inner)),
+    drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));if(hole){g.beginHole();g.drawPolygon(inner.flatMap(p=>[p.x,p.y]));g.endHole();}}}}};
+}
+const specs=[['Etched · random runes','random','chymic',true,40,90],['Etched · writing','text','hayghin-daedric',true,640,90],
+  ['Glowing · random runes','random','arcane-sigils',false,40,550],['Glowing · writing','text','umberune',false,640,550]];
+const visuals=[],holes=[];
+for(const [title,mode,font,etched,x,y]of specs){
+  const d={...defaults(InscriptionsBehavior),mode,font,etched,etchDepth:2.5,bevelWidth:1.6,runeSize:mode==='text'?(font==='umberune'?24:32):42,density:1.3,seed:42,
+    text:'KEEP OUT!\nSEALED 2026.\n\nTHE DOOR IS CLOSED.',color:'#543c28',padding:24};
+  if(!etched)d.color='#b77aff';
+  const v=new InscriptionsVisual(makeRegion(x,y),{system:d});v.mount(app.stage);visuals.push(v);holes.push([Math.round(x+520*.6+32),Math.round(y+340*.44+32)]);
+  const label=new PIXI.Text(title,{fontSize:24,fill:0xf7f0dc,stroke:0x141820,strokeThickness:4});label.position.set(x,y-48);app.stage.addChild(label);
+}
+const flush=()=>new Promise(r=>setTimeout(r,25));
+for(let i=0;i<200&&!visuals.every(v=>v.mesh);i++)await flush();
+if(!visuals.every(v=>v.mesh))throw new Error('Interior layout failed: '+warnings.join());
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');app.render();window.visuals=visuals;
+window.checkInscriptions=async()=>{
+  const checks=[];
+  for(const [i,v]of visuals.entries()){
+    const read=()=>Array.from(app.renderer.extract.pixels(v.container)),first=read();let visible=0,clear=0,maxAlpha=0;
+    for(let p=3;p<first.length;p+=4){if(first[p]>20)visible++;if(first[p]===0)clear++;maxAlpha=Math.max(maxAlpha,first[p]);}
+    if(visible<100||clear<100)throw new Error('Invisible or opaque rectangular inscription');
+    if(v.config.etched&&maxAlpha>=250)throw new Error('Etched grooves hide all underlying map detail');
+    const mesh=v.mesh,geometry=mesh.geometry,light=v.config.lightAngle;
+    v.config.etched=true;v.config.lightAngle=45;v.update(v.behavior);const left=read();
+    v.config.lightAngle=225;v.update(v.behavior);const right=read();
+    if(left.join()===right.join())throw new Error('Etched lighting has no effect');
+    v.config.etchDepth=0;v.update(v.behavior);const flat=read();
+    v.config.etchDepth=2.5;v.update(v.behavior);if(flat.join()===read().join())throw new Error('Etch depth has no effect');
+    v.config.etched=false;v.update(v.behavior);if(flat.join()===read().join())throw new Error('Etch toggle has no effect');
+    const glow=v.config.glow,width=v.config.glowWidth;
+    v.config.etched=true;v.config.glow=0;v.update(v.behavior);const unlit=read();
+    v.config.glow=1.5;v.config.glowWidth=1;v.update(v.behavior);const glowing=read();let halo=0,brighter=0;
+    for(let p=0;p<glowing.length;p+=4){if(unlit[p+3]===0&&glowing[p+3]>2)halo++;if(glowing[p]+glowing[p+1]+glowing[p+2]>unlit[p]+unlit[p+1]+unlit[p+2]+4)brighter++;}
+    if(halo<10||brighter<100)throw new Error('Etching disabled the glow or its halo');
+    v.config.glowWidth=0;v.update(v.behavior);if(glowing.join()===read().join())throw new Error('Glow width ignored while etched');
+    v.config.glow=glow;v.config.glowWidth=width;
+    if(v.mesh!==mesh||v.mesh.geometry!==geometry||v._ticker)throw new Error('Material changes rebuilt static geometry or created ticker');
+    v.config.etched=specs[i][3];v.config.lightAngle=light;v.update(v.behavior);
+    checks.push({mode:v.config.mode,font:v.config.font,glyphs:v.runeCount,visiblePixels:visible,transparentPixels:clear,maxAlpha,lighting:true,depth:true,optionalEtch:true,glowWithEtch:{halo,brighter},staticGeometry:true});
+  }
+  const frame=PIXI.RenderTexture.create({width:1200,height:940});const stage=()=>{app.renderer.render(app.stage,{renderTexture:frame});return app.renderer.extract.pixels(frame);};
+  const before=stage();for(const v of visuals)v.container.visible=false;const bare=stage();for(const v of visuals)v.container.visible=true;
+  for(const [x,y]of [...holes,[10,500],[1190,500]]){const p=(y*1200+x)*4;if(before.slice(p,p+4).join()!==bare.slice(p,p+4).join())throw new Error('Hole or exterior changed');}frame.destroy(true);
+  // The perimeter renderer shares this optional material, including fallback punctuation.
+  const border=new RunesVisual(makeRegion(40,90,520,340,false),{system:{...defaults(RunesBehavior),font:'chymic',text:'SEALED 2026!?',runeSize:22,etched:true,etchDepth:2}});
+  border.mount(app.stage);app.ticker.remove(border._ticker);await flush();
+  if(!border.mesh)throw new Error('Etched border failed to render');
+  border.config.glow=0;border.update(border.behavior);const unlitBorder=Array.from(app.renderer.extract.pixels(border.container));
+  border.config.glow=1.5;border.update(border.behavior);
+  if(unlitBorder.join()===Array.from(app.renderer.extract.pixels(border.container)).join())throw new Error('Etched perimeter ignores glow');
+  const borderMesh=border.mesh,borderPixels=Array.from(app.renderer.extract.pixels(border.container));
+  for(let i=0;i<10;i++)border.animate(100);
+  if(borderPixels.join()===Array.from(app.renderer.extract.pixels(border.container)).join())throw new Error('Etched border pulse failed');
+  border.config.etched=false;border.update(border.behavior);
+  if(border.mesh!==borderMesh||borderPixels.join()===Array.from(app.renderer.extract.pixels(border.container)).join())throw new Error('Border etch toggle failed');border.destroy();
+  // All six fonts use the same interior text and punctuation support.
+  const v=visuals[1];
+  for(const id of ['alcarin','noto-runic','arcane-sigils','chymic','umberune','hayghin-daedric']){
+    v.config.font=id;v.config.text='AZ09!?';v.update(v.behavior);await flush();
+    if(!v.mesh||v.runeCount!==6)throw new Error('Interior custom text failed for '+id);
+    await loadRuneFont(id);
+  }
+  v.config.font='hayghin-daedric';v.config.text='KEEP OUT!\nSEALED 2026.\n\nTHE DOOR IS CLOSED.';v.update(v.behavior);await flush();
+  app.render();return {webgl:2,checks,holes:true,exterior:true,etchedBorder:true,sixFonts:true};
+};
+window.ready=true;
+</script></body></html>

@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#555343}canvas{display:block}</style></head><body>
+<!-- Serve the module root, also mapping /modules/visual-regions/ to that root. -->
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+  canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+window.game={i18n:{localize:k=>k}};
+const app=new PIXI.Application({width:1000,height:500,backgroundColor:0x555343,antialias:false,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {ThornsBehavior}=await import('/scripts/behaviors/thorns-behavior.js');
+const {WildThornsBehavior}=await import('/scripts/behaviors/wild-thorns-behavior.js');
+const {ThornsVisual}=await import('/scripts/visuals/thorns-visual.js');
+const {WildThornsVisual}=await import('/scripts/visuals/wild-thorns-visual.js');
+const visuals=[];
+for(const [i,[Model,Visual]]of [[ThornsBehavior,ThornsVisual],[WildThornsBehavior,WildThornsVisual]].entries()){
+  const bounds={x:100+i*500,y:100,width:200,height:200},tree={bounds,area:40000,testPoint:p=>p.x>=bounds.x&&p.x<=bounds.x+200&&p.y>=100&&p.y<=300};
+  const d=Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+  Object.assign(d,{minSize:180,maxSize:180,density:.1,seed:42,shadowEnabled:true,shadowDistance:18,shadowOpacity:.5,lightAngle:0,
+    windEnabled:true,windStrength:1,windSpeed:.1});
+  const v=new Visual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+}
+const flush=()=>new Promise(r=>setTimeout(r,25));
+for(let i=0;i<200&&!visuals.every(v=>v.shadowMesh);i++)await flush();
+if(!visuals.every(v=>v.shadowMesh))throw new Error('Thorn atlas or shadow creation failed');
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+window.checkThornShadows=()=>{
+  const checks=[],target=PIXI.RenderTexture.create({width:1000,height:500});
+  const read=node=>{app.renderer.render(node,{renderTexture:target,clear:true});return app.renderer.extract.pixels(target);};
+  for(const [i,v]of visuals.entries()){
+    const geometry=v.mesh.geometry,shadow=v.shadowMesh,material=v.shadowMaterial;
+    const verify=(time)=>{
+      const bark=read(v.branches),shade=read(v.shadows);let visible=0,maxError=0;
+      for(let y=0;y<500;y++)for(let x=18;x<1000;x++){
+        const a=bark[(y*1000+x)*4+3],b=shade[(y*1000+x-18)*4+3];
+        if(a>20)visible++;
+        maxError=Math.max(maxError,Math.abs(b-a*.5));
+      }
+      if(visible<100||maxError>2)throw new Error('Shadow silhouette diverged from its branch at '+time+': '+maxError);
+      return shade;
+    };
+    const first=verify(0);for(let n=0;n<40;n++)v.animate(100);const later=verify(v.windTime);
+    let changed=0;for(let p=3;p<later.length;p+=4)if(Math.abs(first[p]-later[p])>2)changed++;
+    if(changed<20)throw new Error('Shadow did not move with wind');
+    v.config.windSpeed=0;v.update(v.behavior);v.animate(100);if(later.join()!==read(v.shadows).join())throw new Error('Paused shadow still moves');
+    v.config.shadowOpacity=0;v.update(v.behavior);if(read(v.shadows).some((n,p)=>p%4===3&&n>0))throw new Error('Zero shadow opacity ignored');
+    v.config.shadowEnabled=false;v.update(v.behavior);if(shadow.visible)throw new Error('Disabled shadow remains visible');
+    if(v.mesh.geometry!==geometry||v.shadowMesh.geometry!==geometry)throw new Error('Shadow edits rebuilt the branches');
+    Object.assign(v.config,{shadowEnabled:true,shadowOpacity:.5});v.update(v.behavior);
+    v.config.lightAngle=90;v.update(v.behavior);if(Math.abs(shadow.x)>1e-5||shadow.y!==-18)throw new Error('Shadow direction ignored');
+    v.config.lightAngle=0;v.update(v.behavior);
+    checks.push({style:i?'wildThorns':'thorns',synchronizedPixels:changed,sharedGeometry:true,pause:true,opacity:true,optional:true,direction:true});
+    v.destroy();if(geometry.refCount!==0||!shadow.destroyed||material.uniformGroup!==null)throw new Error('Shadow resources leaked');
+  }
+  target.destroy(true);return {webgl:2,checks};
+};
+app.render();window.ready=true;
+</script></body></html>

@@ -15,6 +15,16 @@
       <div class="form-fields"><select name="system.font">{{#each fonts}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
       <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.font"}}</p>
     </div>
+    <div class="form-group stacked">
+      <label>{{localize "VISUAL_REGIONS.Runes.Text"}}</label>
+      <div class="form-fields"><textarea name="system.text" rows="3" maxlength="2000">{{visual.text}}</textarea></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.text"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "VISUAL_REGIONS.Runes.RepeatText"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.repeatText" {{checked visual.repeatText}}></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.repeatText"}}</p>
+    </div>
     {{#each layoutControls}}
     <div class="form-group">
       <label>{{localize label}}</label>
@@ -39,6 +49,16 @@
       <label>{{localize "VISUAL_REGIONS.Runes.LinesEnabled"}}</label>
       <div class="form-fields"><input type="checkbox" name="system.linesEnabled" {{checked visual.linesEnabled}}></div>
       <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.linesEnabled"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "VISUAL_REGIONS.Runes.OuterLineEnabled"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.outerLineEnabled" {{checked visual.outerLineEnabled}}></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.outerLineEnabled"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "VISUAL_REGIONS.Runes.InnerLineEnabled"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.innerLineEnabled" {{checked visual.innerLineEnabled}}></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.innerLineEnabled"}}</p>
     </div>
     {{#each lineControls}}
     <div class="form-group">
@@ -84,6 +104,14 @@
       <div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div>
       <p class="hint">{{localize hint}}</p>
     </div>
+    {{/each}}
+    <div class="form-group">
+      <label>{{localize "VISUAL_REGIONS.Runes.Etched"}}</label>
+      <div class="form-fields"><input type="checkbox" name="system.etched" {{checked visual.etched}}></div>
+      <p class="hint">{{localize "VISUAL_REGIONS.Runes.Help.etched"}}</p>
+    </div>
+    {{#each etchControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
     {{/each}}
     <div class="form-group">
       <label>{{localize "VISUAL_REGIONS.Runes.AboveTokens"}}</label>

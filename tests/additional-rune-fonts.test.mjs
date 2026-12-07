@@ -16,9 +16,7 @@ globalThis.PIXI={BaseTexture:class{constructor(bitmap,options){Object.assign(thi
   ALPHA_MODES:{NO_PREMULTIPLIED_ALPHA:0},SCALE_MODES:{LINEAR:1},MIPMAP_MODES:{OFF:0}};
 const {runeFonts,loadRuneFont}=await import('../scripts/visuals/runes/fonts.js');
 const {RunesBehavior}=await import('../scripts/behaviors/runes-behavior.js');
-const {ArcaneRunesBehavior}=await import('../scripts/behaviors/arcane-runes-behavior.js');
 const {RunesConfig}=await import('../scripts/sheets/runes-config.js');
-const {ArcaneRunesConfig}=await import('../scripts/sheets/arcane-runes-config.js');
 const {insetRunePaths,layoutRunes}=await import('../scripts/visuals/runes/perimeter.js');
 const ids=['chymic','umberune','hayghin-daedric'];
 const codes=[...Array.from({length:26},(_,i)=>65+i),...Array.from({length:10},(_,i)=>48+i)];
@@ -33,9 +31,9 @@ const loaded=new Map();
 test('all six fonts are selectable without changing the existing default fonts',()=>{
   assert.equal(runeFonts.entries().length,6);
   const defaults=Model=>Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));
-  assert.equal(defaults(RunesBehavior).font,'alcarin');assert.equal(defaults(ArcaneRunesBehavior).font,'arcane-sigils');
+  assert.equal(defaults(RunesBehavior).font,'alcarin');
   for(const id of ids){
-    assert.ok(RunesBehavior.defineSchema().font.options.choices()[id]);assert.ok(ArcaneRunesBehavior.defineSchema().font.options.choices()[id]);
+    assert.ok(RunesBehavior.defineSchema().font.options.choices()[id]);
     assert.deepEqual(runeFonts.get(id).characters,codes);
   }
 });
@@ -74,8 +72,8 @@ test('each font fits concave boundaries and holes, and scroll offsets change pos
   }
 });
 
-test('Perimeter runes and Arcane runes sheets expose every new font and retain selection',async()=>{
-  for(const [Sheet,Model,type]of [[RunesConfig,RunesBehavior,'runes'],[ArcaneRunesConfig,ArcaneRunesBehavior,'arcaneRunes']])for(const id of ids){
+test('Perimeter runes sheet exposes every new font and retains selection',async()=>{
+  for(const [Sheet,Model,type]of [[RunesConfig,RunesBehavior,'runes']])for(const id of ids){
     const sheet=new Sheet(),data=Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));data.font=id;
     sheet.document={type:`visual-regions.${type}`,system:{toObject:()=>data,schema:{fields:Model.defineSchema()}}};
     const c=await sheet._prepareContext({});assert.equal(c.fonts.length,6);

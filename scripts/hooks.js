@@ -1,11 +1,12 @@
+import { InscriptionsBehavior } from "./behaviors/inscriptions-behavior.js";
+import { InscriptionsVisual } from "./visuals/inscriptions-visual.js";
+import { InscriptionsConfig } from "./sheets/inscriptions-config.js";
 import { WildThornsBehavior } from "./behaviors/wild-thorns-behavior.js";
 import { WildThornsVisual } from "./visuals/wild-thorns-visual.js";
 import { WildThornsConfig } from "./sheets/wild-thorns-config.js";
 import { CrystalFrostBehavior } from "./behaviors/crystal-frost-behavior.js";
 import { CrystalFrostVisual } from "./visuals/crystal-frost-visual.js";
 import { CrystalFrostConfig } from "./sheets/crystal-frost-config.js";
-import { ArcaneRunesBehavior } from "./behaviors/arcane-runes-behavior.js";
-import { ArcaneRunesConfig } from "./sheets/arcane-runes-config.js";
 import { BasaltLavaBehavior } from "./behaviors/basalt-lava-behavior.js";
 import { BasaltLavaVisual } from "./visuals/basalt-lava-visual.js";
 import { BasaltLavaConfig } from "./sheets/basalt-lava-config.js";
@@ -124,6 +125,10 @@ export function registerHooks() {
       label:"VISUAL_REGIONS.Types.Chaos.Name",hint:"VISUAL_REGIONS.Types.Chaos.Description",
       icon:"fa-solid fa-bolt",model:ChaosBehavior,visual:ChaosVisual,sheet:ChaosConfig,developerOnly:false
     });
+    visualRegistry.register("inscriptions", {
+      label:"VISUAL_REGIONS.Types.Inscriptions.Name",hint:"VISUAL_REGIONS.Types.Inscriptions.Description",
+      icon:"fa-solid fa-pen-nib",model:InscriptionsBehavior,visual:InscriptionsVisual,sheet:InscriptionsConfig,developerOnly:false
+    });
     visualRegistry.register("runes", {
       label:"VISUAL_REGIONS.Types.Runes.Name",hint:"VISUAL_REGIONS.Types.Runes.Description",
       icon:"fa-solid fa-ring",model:RunesBehavior,visual:RunesVisual,sheet:RunesConfig,developerOnly:false
@@ -235,10 +240,6 @@ export function registerHooks() {
     visualRegistry.register("crystalFrost", {
       label:"VISUAL_REGIONS.Types.CrystalFrost.Name",hint:"VISUAL_REGIONS.Types.CrystalFrost.Description",
       icon:"fa-solid fa-snowflake",model:CrystalFrostBehavior,visual:CrystalFrostVisual,sheet:CrystalFrostConfig,developerOnly:false
-    });
-    visualRegistry.register("arcaneRunes", {
-      label:"VISUAL_REGIONS.Types.ArcaneRunes.Name",hint:"VISUAL_REGIONS.Types.ArcaneRunes.Description",
-      icon:"fa-solid fa-ring",model:ArcaneRunesBehavior,visual:RunesVisual,sheet:ArcaneRunesConfig,developerOnly:false
     });
     visualRegistry.register("basaltLava", {
       label:"VISUAL_REGIONS.Types.BasaltLava.Name",hint:"VISUAL_REGIONS.Types.BasaltLava.Description",

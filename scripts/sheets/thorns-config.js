@@ -12,6 +12,7 @@ export class ThornsConfig extends BaseVisualConfig {
     context.reliefControls=rows([["relief",0,2,0.05],["lightAngle",0,360,5]]);
     context.palette=["color","color2","color3"].map((id,index)=>({name:`system.${id}`,value:d[id],label:`VISUAL_REGIONS.Thorns.Colors.${index+1}`}));
     context.windControls=rows([["windStrength",0,1,0.05],["windSpeed",0,0.3,0.01]]);
+    context.shadowControls=rows([["shadowOpacity",0,1,0.05],["shadowDistance",0,100,1]]);
     return context;
   }
 }

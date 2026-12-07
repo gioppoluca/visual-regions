@@ -22,7 +22,7 @@ const app=new PIXI.Application({width:1200,height:940,backgroundColor:0x171b20,a
 window.canvas={grid:{size:100},app,primary:app.stage};
 const {WildThornsBehavior}=await import('/scripts/behaviors/wild-thorns-behavior.js');
 const {CrystalFrostBehavior}=await import('/scripts/behaviors/crystal-frost-behavior.js');
-const {ArcaneRunesBehavior}=await import('/scripts/behaviors/arcane-runes-behavior.js');
+const {RunesBehavior}=await import('/scripts/behaviors/runes-behavior.js');
 const {BasaltLavaBehavior}=await import('/scripts/behaviors/basalt-lava-behavior.js');
 const {WildThornsVisual}=await import('/scripts/visuals/wild-thorns-visual.js');
 const {CrystalFrostVisual}=await import('/scripts/visuals/crystal-frost-visual.js');
@@ -46,7 +46,7 @@ function makeRegion(x,y){
   shapes.push({x,y,hole:{x:x+360,y:y+105}});return {document:{polygonTree:tree,elevation:{bottom:0}}};
 }
 const specs=[['WILD BRAMBLES',WildThornsBehavior,WildThornsVisual,45,95],['CRYSTAL FROST',CrystalFrostBehavior,CrystalFrostVisual,645,95],
-  ['ARCANE RUNES',ArcaneRunesBehavior,RunesVisual,45,555],['BASALT LAVA',BasaltLavaBehavior,BasaltLavaVisual,645,555]];
+  ['PERIMETER RUNES',RunesBehavior,RunesVisual,45,555],['BASALT LAVA',BasaltLavaBehavior,BasaltLavaVisual,645,555]];
 const visuals=[];
 for(const [title,Model,Visual,x,y]of specs){
   const d=Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));

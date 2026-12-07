@@ -34,6 +34,7 @@ uniform float uWindTime;
 uniform vec3 uLight;
 uniform float uRelief;
 uniform float uNaturalColors;
+uniform float uShadow,uShadowOpacity;
 uniform vec4 uColor;
 in vec2 vUv;
 in vec2 vAxis;
@@ -53,6 +54,7 @@ void main(){
   }
   vec4 bark=texture(uAtlas,uv);
   if(bark.a<0.004)discard;
+  if(uShadow>0.5){fragColor=vec4(0.0,0.0,0.0,bark.a*uShadowOpacity*uColor.a);return;}
   vec3 straight=bark.rgb/max(bark.a,0.004);
   float luma=dot(straight,vec3(0.2126,0.7152,0.0722));
   float lighting=1.0;
