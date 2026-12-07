@@ -12,7 +12,7 @@ Visual Regions adds animated terrain, atmospheric effects, and magical details t
 Effects follow the Scene Regions you create, so you can shape them around the features already on your map. Draw an area yourself, select it with the Magic Wand, or refine it with the brush, then choose the look that fits your encounter.
 
 **25 visual styles · Foundry VTT v14**
-
+[Demo](<img/visual regions.webm>)
 ## Make the map part of the encounter
 
 - **Animate the environment.** Add flowing rivers, bubbling acid, fire, molten lava, drifting smoke, and storm clouds.
