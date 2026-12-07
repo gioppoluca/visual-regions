@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#25242b}canvas{display:block}</style></head><body>
+<!-- Serve the module root, also mapping /modules/visual-regions/ to that root. -->
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="/node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field},regionBehaviors:{RegionBehaviorType:class{static validateJoint(){}}}},
+  canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1280,height:840,backgroundColor:0x25242b,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:75},app,primary:app.stage};
+const {BlackTentaclesBehavior}=await import('/scripts/behaviors/black-tentacles-behavior.js');
+const {BlackTentaclesVisual}=await import('/scripts/visuals/black-tentacles-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(BlackTentaclesBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+const inside=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(v=>({X:v.x,Y:v.y})))!==0;
+const shapes=[];
+function makeRegion(x,y){
+  const path=rect(x,y,580,310),hole=rect(x+400,y+165,65,65),b={x,y,width:580,height:310};
+  shapes.push({x,y,hole:{x:x+432,y:y+197}});
+  return {document:{elevation:{bottom:0},polygonTree:{bounds:b,area:580*310-65*65,
+    *[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>inside(p,path)&&!inside(p,hole),
+    drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}}}};
+}
+const floor=new PIXI.Graphics();app.stage.addChild(floor);
+for(let y=0;y<840;y+=48)for(let x=0;x<1280;x+=64){
+  const shade=78+Math.round(Math.sin(x*.31+y*.12)*7),c=(shade<<16)+((shade+2)<<8)+(shade+7);
+  floor.beginFill(c).drawRoundedRect(x+1+(y/48%2?32:0),y+1,61,45,3).endFill();
+}
+const specs=[['Obsidian','#292235','#211b2c',30,80],['Amethyst','#7851c2','#22132f',670,80],
+  ['Verdant','#3caa69','#13291e',30,490],['Crimson','#ba4742','#321618',670,490]];
+const visuals=[];
+for(const [title,color,smokeColor,x,y]of specs){
+  const d={...defaults(),color,smokeColor,density:.22,minSize:150,maxSize:220,seed:42,speed:.25};
+  const v=new BlackTentaclesVisual(makeRegion(x,y),{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+  const label=new PIXI.Text(title+' · 8 overhead variants',{fontFamily:'sans-serif',fontSize:21,fill:0xf5edde,stroke:0x15141a,strokeThickness:4});label.position.set(x,y-38);app.stage.addChild(label);
+}
+const flush=()=>new Promise(r=>setTimeout(r,25));
+for(let i=0;i<2400&&!visuals.every(v=>v.mesh);i++)await flush();
+if(!visuals.every(v=>v.mesh))throw new Error('Summoned tentacle atlas failed to load');
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+window.visuals=visuals;window.app=app;window.shapes=shapes;
+window.checkBlackTentacles=()=>{
+  const checks=[];
+  for(const [i,v]of visuals.entries()){
+    const read=()=>Array.from(app.renderer.extract.pixels(v.container)),first=read();let visible=0,clear=0;
+    for(let p=3;p<first.length;p+=4){if(first[p]>20)visible++;if(first[p]===0)clear++;}
+    if(visible<500||clear<500)throw new Error('Invisible tentacles or opaque rectangular atlas');
+    const geometry=v.mesh.geometry,positions=Array.from(geometry.getBuffer('aVertexPosition').data);
+    v.config.smokeEnabled=false;v.update(v.behavior);const resting=read();
+    for(let n=0;n<30;n++)v.animate(100);const curled=read();let moved=0;
+    for(let p=0;p<curled.length;p++)if(Math.abs(resting[p]-curled[p])>3)moved++;
+    if(moved<100)throw new Error('Tentacles have no sprite-frame animation');
+    if(v.meshes.length!==2||v.effect.children.indexOf(v.smokeBack)>v.effect.children.indexOf(v.mesh))throw new Error('Smoke is not below tentacles');
+    const beforeMirror=read();v.config.randomMirror=false;v.update(v.behavior);const unmirrored=read();
+    let mirrorChanged=0;for(let p=0;p<unmirrored.length;p++)if(Math.abs(unmirrored[p]-beforeMirror[p])>3)mirrorChanged++;
+    if(mirrorChanged<100)throw new Error('Random mirror has no visible effect');
+    v.config.randomMirror=true;v.update(v.behavior);
+    if(beforeMirror.join()!==read().join())throw new Error('Mirror selection is unstable');
+    const bodyOnly=read();v.config.smokeEnabled=true;v.update(v.behavior);const withSmoke=read();let compared=0;
+    for(let p=0;p<bodyOnly.length;p+=4)if(bodyOnly[p+3]===255){compared++;if([0,1,2].some(c=>Math.abs(bodyOnly[p+c]-withSmoke[p+c])>2))throw new Error('Smoke covers an opaque tentacle');}
+    if(compared<100)throw new Error('No opaque tentacles for smoke-order check');
+    
+    v.config.smokeEnabled=true;v.update(v.behavior);v.mesh.visible=false;const smoke=read();
+    for(let n=0;n<20;n++)v.animate(100);if(smoke.join()===read().join())throw new Error('Smoke is static');v.mesh.visible=true;
+    const phase=v.time;v.config.speed=0;v.update(v.behavior);const paused=read();v.animate(100);
+    if(v.time!==phase||paused.join()!==read().join()||v._ticker)throw new Error('Pause failed');
+    if(v.mesh.geometry!==geometry||positions.join()!==Array.from(geometry.getBuffer('aVertexPosition').data).join())throw new Error('Animation rebuilt scatter');
+    // Test recoloring on isolated bodies, including readable relief in a black palette.
+    const original=v.config.color;v.config.smokeEnabled=false;v.update(v.behavior);
+    const palettes={};
+    for(const [name,color,channel]of [['red','#ff0000',0],['green','#00ff00',1],['blue','#0000ff',2]]){
+      v.config.color=color;v.update(v.behavior);const pixels=read();let colored=0;
+      for(let p=0;p<pixels.length;p+=4)if(pixels[p+3]>64&&pixels[p+channel]>pixels[p+(channel+1)%3]+10&&pixels[p+channel]>pixels[p+(channel+2)%3]+10)colored++;
+      if(colored<100)throw new Error('Lost tint for '+name);palettes[name]=colored;
+    }
+    v.config.color='#000000';v.update(v.behavior);const black=read(),levels=new Set();for(let p=0;p<black.length;p+=4)if(black[p+3]>128)levels.add(black[p]);
+    if(levels.size<12)throw new Error('Black tint flattened all the relief');
+    Object.assign(v.config,{color:original,smokeEnabled:true,speed:.25});v.update(v.behavior);app.ticker.remove(v._ticker);
+    checks.push({style:specs[i][0],tentacles:v.tentacleCount,visiblePixels:visible,curlChangedPixels:moved,persistentBodies:true,movingSmoke:true,pause:true,stableRoots:true,smokeBelow:true,mirrorChangedPixels:mirrorChanged,stableMirror:true,palettes,blackShadingLevels:levels.size});
+  }
+  for(const v of visuals){
+    if(v.effect.mask||v.container.mask||v.surfaceRoot.mask)throw new Error('Region still clips bodies or smoke');
+    const roots=v.mesh.geometry.getBuffer('aCenter').data,tree=v.region.document.polygonTree;
+    for(let i=0;i<roots.length;i+=8)if(!tree.testPoint({x:roots[i],y:roots[i+1]}))throw new Error('A base is outside the Region or inside a hole');
+  }
+  app.render();return {webgl:2,checks,rootsInsideRegion:true,regionMask:false};
+};
+let last=0;
+window.startPreview=()=>app.ticker.add(()=>{const now=performance.now(),delta=last?Math.min(now-last,100):16;last=now;for(const v of visuals)v.animate(delta);});
+window.startPreview();app.start();window.ready=true;
+</script></body></html>

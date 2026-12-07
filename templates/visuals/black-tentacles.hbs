@@ -1,0 +1,32 @@
+<div>
+  <p class="hint">{{localize "VISUAL_REGIONS.BlackTentacles.Hint"}}</p>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{source.name}}"></div></div>
+  <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Disabled"}}</label><div class="form-fields"><input type="checkbox" name="disabled" {{checked source.disabled}}></div></div>
+  <fieldset>
+    <legend>{{localize "VISUAL_REGIONS.BlackTentacles.Layout"}}</legend>
+    {{#each layoutControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+    {{/each}}
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "VISUAL_REGIONS.BlackTentacles.Appearance"}}</legend>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.BlackTentacles.RandomMirror"}}</label><div class="form-fields"><input type="checkbox" name="system.randomMirror" {{checked visual.randomMirror}}></div><p class="hint">{{localize "VISUAL_REGIONS.BlackTentacles.Help.randomMirror"}}</p></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.BlackTentacles.Color"}}</label><div class="form-fields"><color-picker name="system.color" value="{{visual.color}}"></color-picker></div><p class="hint">{{localize "VISUAL_REGIONS.BlackTentacles.Help.color"}}</p></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.Opacity"}}</label><div class="form-fields"><input type="number" name="system.opacity" value="{{visual.opacity}}" min="0" max="1" step="0.05"></div></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.Fields.SurfaceAboveTokens"}}</label><div class="form-fields"><input type="checkbox" name="system.surfaceAboveTokens" {{checked visual.surfaceAboveTokens}}></div></div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "VISUAL_REGIONS.BlackTentacles.Motion"}}</legend>
+    {{#each motionControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+    {{/each}}
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "VISUAL_REGIONS.BlackTentacles.Smoke"}}</legend>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.BlackTentacles.SmokeEnabled"}}</label><div class="form-fields"><input type="checkbox" name="system.smokeEnabled" {{checked visual.smokeEnabled}}></div></div>
+    <div class="form-group"><label>{{localize "VISUAL_REGIONS.BlackTentacles.SmokeColor"}}</label><div class="form-fields"><color-picker name="system.smokeColor" value="{{visual.smokeColor}}"></color-picker></div></div>
+    {{#each smokeControls}}
+    <div class="form-group"><label>{{localize label}}</label><div class="form-fields"><input type="number" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></div><p class="hint">{{localize hint}}</p></div>
+    {{/each}}
+  </fieldset>
+</div>

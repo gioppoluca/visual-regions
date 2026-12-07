@@ -152,6 +152,10 @@
       "Inscriptions": {
         "Name": "Runic inscriptions",
         "Description": "Random glyphs or custom text inside the Region, with optional etched relief."
+      },
+      "BlackTentacles": {
+        "Name": "Summoned tentacles",
+        "Description": "Eight multi-directional 3D animations with reach, sweep and raised poses, varied sizes, and smoke beneath the bodies."
       }
     },
     "Settings": {
@@ -1182,6 +1186,39 @@
         "seed": "Repeatable random arrangement. Change the seed for another distribution.",
         "randomRotation": "Random mode only. Give each glyph its own angle; otherwise all glyphs follow the writing rotation."
       }
+    },
+    "BlackTentacles": {
+      "Hint": "Eight overhead animations: upward grasp, ground-scouting snake, a longer travelling wave, two fast whip cracks, and four coiling/grasping sequences. Bases and individual lengths stay fixed. Smoke remains below the bodies and ground shadows are subtle. Size and mirroring are seeded. Maximum 96 tentacles per behavior.",
+      "Layout": "Tentacle placement",
+      "Appearance": "Appearance",
+      "Motion": "Animation",
+      "Smoke": "Ground smoke",
+      "Color": "Tentacle color",
+      "SmokeColor": "Smoke color",
+      "RandomMirror": "Random mirror",
+      "SmokeEnabled": "Enable smoke",
+      "InvalidSizes": "Minimum tentacle size must not exceed maximum size.",
+      "edgeInset": "Distance from edge (%)",
+      "density": "Tentacles per grid square",
+      "minSize": "Minimum size",
+      "maxSize": "Maximum size",
+      "seed": "Scatter seed",
+      "speed": "Animation speed",
+      "smokeOpacity": "Smoke opacity",
+      "smokeSize": "Smoke size (%)",
+      "Help": {
+        "edgeInset": "Minimum distance of each base from outer edges and holes, as a percentage of grid size (100 = one cell). Default 10; 0 allows bases up to the edge. Independent of body size: bodies and smoke can extend beyond outer edges and over holes.",
+        "randomMirror": "Randomly mirror individual tentacles, including their ground shadows. The seed keeps the selection stable.",
+        "density": "Average number per filled grid square, capped at 96 across the Region. Zero hides the effect without loading the atlas.",
+        "minSize": "Smallest base size as a percentage of grid size (100 = a 1.25-cell standard frame). Sizes are seeded and remain fixed during playback. The wave variant has a genuinely longer body and a larger fixed frame.",
+        "maxSize": "Largest base size, in the same units. Small and large sizes are mixed across the range, without animated resizing. Equal minimum and maximum give a fixed base size. Edge distance controls placement separately.",
+        "seed": "Repeatable placement and variation, preserved after reload. Change this number to get a new arrangement.",
+        "color": "Neutral grayscale shading is remapped to this color with darker grooves and lighter highlights, retaining volume even with black or bright colors.",
+        "speed": "Complete animation cycles per second, with different individual rates and starting phases. The whip sequence includes two fast strikes per cycle. 0.2 plays about 19 rendered poses per second. Zero pauses bodies, shadows and smoke together.",
+        "smokeOpacity": "Opacity of ground smoke, always drawn beneath every tentacle. It cannot cover the body or its movement. Overall opacity affects both.",
+        "smokeSize": "Smoke footprint relative to its tentacle (100 = the same size). Smoke stays at the ground anchor and can extend beyond the Region and over its holes."
+      },
+      "DoesNotFit": "No room for tentacle bases at this edge distance. Reduce distance from edge or enlarge the Region."
     }
   },
   "TYPES": {
@@ -1215,7 +1252,8 @@
       "visual-regions.wildThorns": "Visual: Wild brambles",
       "visual-regions.crystalFrost": "Visual: Crystal frost",
       "visual-regions.basaltLava": "Visual: Basalt lava",
-      "visual-regions.inscriptions": "Visual: Runic inscriptions"
+      "visual-regions.inscriptions": "Visual: Runic inscriptions",
+      "visual-regions.blackTentacles": "Visual: Summoned tentacles"
     }
   }
 }

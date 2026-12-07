@@ -152,6 +152,10 @@
       "Inscriptions": {
         "Name": "Iscrizioni runiche",
         "Description": "Glifi casuali o testo dentro la Region, con incisione in rilievo opzionale."
+      },
+      "BlackTentacles": {
+        "Name": "Tentacoli evocati",
+        "Description": "Otto animazioni 3D in più direzioni, con allunghi, spazzate e pose sollevate, taglie diverse e fumo sotto i corpi."
       }
     },
     "Settings": {
@@ -1182,6 +1186,39 @@
         "seed": "Disposizione casuale ripetibile. Cambia il seme per un’altra distribuzione.",
         "randomRotation": "Solo modalità casuale. Ogni glifo ha un proprio angolo; se disattivata segue la rotazione della scrittura."
       }
+    },
+    "BlackTentacles": {
+      "Hint": "Otto animazioni zenitali: presa in alto, serpente che esplora il terreno, onda su un tentacolo più lungo, due colpi rapidi di frusta e quattro sequenze di presa/avvolgimento. Basi e lunghezza dei singoli corpi restano fisse. Fumo sotto i corpi e ombre leggere. Dimensioni e mirror dipendono dal seme. Massimo 96 tentacoli per comportamento.",
+      "Layout": "Distribuzione dei tentacoli",
+      "Appearance": "Aspetto",
+      "Motion": "Animazione",
+      "Smoke": "Fumo al suolo",
+      "Color": "Colore tentacoli",
+      "SmokeColor": "Colore fumo",
+      "RandomMirror": "Mirror casuale",
+      "SmokeEnabled": "Abilita fumo",
+      "InvalidSizes": "La dimensione minima dei tentacoli non può superare quella massima.",
+      "edgeInset": "Distanza dal bordo (%)",
+      "density": "Tentacoli per casella",
+      "minSize": "Dimensione minima",
+      "maxSize": "Dimensione massima",
+      "seed": "Seme della distribuzione",
+      "speed": "Velocità animazione",
+      "smokeOpacity": "Opacità del fumo",
+      "smokeSize": "Dimensione del fumo (%)",
+      "Help": {
+        "edgeInset": "Distanza minima della base da bordi esterni e buchi, in percentuale della griglia (100 = una casella). Predefinito 10; 0 consente basi fino al bordo. Indipendente dalla taglia del corpo: corpi e fumo possono estendersi oltre i bordi e sopra i buchi.",
+        "randomMirror": "Riflette casualmente i singoli tentacoli insieme alla loro ombra sul terreno. Il seed mantiene stabile la scelta.",
+        "density": "Numero medio per casella piena, fino a 96 tentacoli nell’intera regione. Zero nasconde l’effetto senza caricare l’atlante.",
+        "minSize": "Taglia minima in percentuale della griglia (100 = fotogramma standard da 1,25 caselle). Le dimensioni dipendono dal seme e restano fisse durante la riproduzione. La variante a onda ha un corpo realmente più lungo e un fotogramma fisso più ampio.",
+        "maxSize": "Taglia massima nelle stesse unità. Le taglie piccole e grandi si mescolano nell’intervallo, senza ridimensionamenti durante l’animazione. Minimo e massimo uguali danno una taglia base fissa. La distanza dal bordo regola separatamente il posizionamento.",
+        "seed": "Distribuzione e varianti ripetibili, conservate dopo il ricaricamento. Cambia questo numero per una nuova disposizione.",
+        "color": "Il rilievo in scala di grigi viene rimappato sul colore scelto, con solchi scuri e riflessi chiari, conservando il volume anche con colori neri o vivaci.",
+        "speed": "Cicli completi al secondo, con ritmi e fasi iniziali individuali. La sequenza a frusta include due colpi rapidi per ciclo. 0,2 riproduce circa 19 pose renderizzate al secondo. Zero mette in pausa corpi, ombre e fumo insieme.",
+        "smokeOpacity": "Opacità del fumo al suolo, sempre disegnato sotto tutti i tentacoli. Non può coprire i corpi o il loro movimento. L’opacità generale agisce su entrambi.",
+        "smokeSize": "Ingombro del fumo rispetto al tentacolo (100 = stessa dimensione). Il fumo resta ancorato al suolo e può estendersi oltre la regione e sopra i suoi buchi."
+      },
+      "DoesNotFit": "Non c’è spazio per le basi dei tentacoli con questa distanza dal bordo. Riduci la distanza o ingrandisci la regione."
     }
   },
   "TYPES": {
@@ -1215,7 +1252,8 @@
       "visual-regions.wildThorns": "Visual: Rovi selvatici",
       "visual-regions.crystalFrost": "Visual: Brina cristallina",
       "visual-regions.basaltLava": "Visual: Lava basaltica",
-      "visual-regions.inscriptions": "Visual: Iscrizioni runiche"
+      "visual-regions.inscriptions": "Visual: Iscrizioni runiche",
+      "visual-regions.blackTentacles": "Visual: Tentacoli evocati"
     }
   }
 }

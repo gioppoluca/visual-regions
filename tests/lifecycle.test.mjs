@@ -208,7 +208,7 @@ test('native type translation tables include literal full subtype keys for all d
   const {readFile}=await import('node:fs/promises');
   const manifest=JSON.parse(await readFile(new URL('../module.json',import.meta.url),'utf8'));
   const types=Object.keys(manifest.documentTypes.RegionBehavior);
-  assert.equal(types.length,30);
+  assert.equal(types.length,31);
   for (const lang of ['en','it']) {
     const translations=JSON.parse(await readFile(new URL(`../lang/${lang}.json`,import.meta.url),'utf8'));
     for (const id of types) {

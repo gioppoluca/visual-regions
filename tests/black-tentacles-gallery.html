@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#35363c}canvas{display:block}</style></head><body>
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field},regionBehaviors:{RegionBehaviorType:class{}}},canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+window.game={i18n:{localize:k=>k}};
+const app=new PIXI.Application({width:1280,height:840,backgroundColor:0x35363c,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {BlackTentaclesBehavior}=await import('/scripts/behaviors/black-tentacles-behavior.js');
+const {TENTACLE_FRAME_SCALE}=await import('/scripts/visuals/black-tentacles/geometry.js');
+const {BlackTentaclesVisual}=await import('/scripts/visuals/black-tentacles-visual.js');
+const ground=new PIXI.Graphics();app.stage.addChild(ground);
+for(let y=0;y<840;y+=48)for(let x=0;x<1280;x+=64){const c=75+Math.round(Math.sin(x*.31+y*.12)*7);ground.beginFill((c<<16)+((c+2)<<8)+(c+7)).drawRoundedRect(x+1+(y/48%2?32:0),y+1,61,45,3).endFill();}
+const tree={bounds:{x:0,y:0,width:1280,height:840},area:1280*840,*[Symbol.iterator](){yield{path:[{x:0,y:0},{x:1280,y:0},{x:1280,y:840},{x:0,y:840}]};},testPoint:p=>p.x>=0&&p.x<=1280&&p.y>=0&&p.y<=840,drawShape:g=>g.drawRect(0,0,1280,840)};
+const visuals=[],labels=['Obsidian','Amethyst','Verdant','Crimson'],colors=['#292235','#7851c2','#3caa69','#ba4742'];
+for(let i=0;i<8;i++){
+  const d=Object.fromEntries(Object.entries(BlackTentaclesBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+  Object.assign(d,{color:colors[i%4],density:.001,minSize:160,maxSize:350,seed:101+i,smokeSize:60,speed:.2});
+  const v=new BlackTentaclesVisual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+}
+for(let tries=0;tries<2400&&!visuals.every(v=>v.mesh);tries++)await new Promise(r=>setTimeout(r,25));
+if(!visuals.every(v=>v.mesh))throw new Error('Animation atlases failed to load');
+// Arrange fixed roots for comparison. Animation remains the production frame renderer.
+for(let i=0;i<8;i++){
+  const pair=i%4,v=visuals[i],g=v.mesh.geometry,x=160+pair*320,y=210+Math.floor(i/4)*400;
+  const size=visuals[pair].mesh.geometry.getBuffer('aSize').data[0]*TENTACLE_FRAME_SCALE;
+  const positions=g.getBuffer('aVertexPosition'),centers=g.getBuffer('aCenter'),locals=g.getBuffer('aLocal');
+  for(let k=0;k<4;k++){positions.data[k*2]=x+(locals.data[k*2]-.5)*size;positions.data[k*2+1]=y+(locals.data[k*2+1]-.5)*size;centers.data[k*2]=x;centers.data[k*2+1]=y;}
+  positions.update();centers.update();
+  for(const [name,value]of [['aVariant',pair*2],['aPhase',pair*.4],['aRate',1],['aSize',size/TENTACLE_FRAME_SCALE],['aMirror',i<4?1:-1]]){g.getBuffer(name).data.fill(value);g.getBuffer(name).update();}
+  const label=new PIXI.Text(labels[pair]+' · '+Math.round(size)+' px · '+(i<4?'original':'mirror'),{fontFamily:'sans-serif',fontSize:17,fill:0xf5edde,stroke:0x18181e,strokeThickness:4});label.position.set(x-140,y+175);app.stage.addChild(label);
+}
+let last=0;app.ticker.add(()=>{const now=performance.now(),delta=last?Math.min(now-last,100):16;last=now;for(const v of visuals)v.animate(delta);});
+app.start();window.visuals=visuals;window.app=app;window.ready=true;
+</script></body></html>

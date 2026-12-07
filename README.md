@@ -11,7 +11,7 @@ Visual Regions adds animated terrain, atmospheric effects, and magical details t
 
 Effects follow the Scene Regions you create, so you can shape them around the features already on your map. Draw an area yourself, select it with the Magic Wand, or refine it with the brush, then choose the look that fits your encounter.
 
-**25 visual styles · Foundry VTT v14**
+**26 visual styles · Foundry VTT v14**
 
 ## Watch the demo
 
@@ -71,6 +71,7 @@ Effects follow the Scene Regions you create, so you can shape them around the fe
 | **Runic inscriptions** | Random runes or custom text in rows inside the Region, with optional engraving and glow. |
 | **Lightning** | Electrical discharges between boundary points or chosen anchors, with paths around holes. |
 | **Chaos** | Animated abstract electrical arcs with customizable colors and transparency. |
+| **Summoned tentacles** | Eight overhead tentacle variants with rendered grasping animation, persistent bodies, and smoke entirely beneath them. |
 | **Tentacles** | Organic, tentacle-like filaments that can evolve continuously or form a static pattern. |
 
 ## Get started
@@ -129,6 +130,32 @@ For **River** and **Lava**, use the flow controls to choose the origin and direc
 ### Choose which lava fits the location
 
 Use **Lava** for a moving current carrying crust plates. Choose **Lava cracks** to keep the original floor visible between glowing fractures. Choose **Basalt lava** when the whole area should become volcanic terrain, with stationary dark islands and moving lava beneath them.
+
+### Animated summoned tentacles
+
+Choose **Visual: Summoned tentacles** for a Black Tentacles-style effect seen
+from directly above. Eight variants each use 96 frames rendered from a posed 3D
+model. Four distinct motions reach and grasp upward, scout the ground like a
+snake, send a rising and falling wave along a longer arm, or deliver two rapid
+whip strikes. Four other variants combine coiling, reaching and grasping. Raised
+poses are naturally foreshortened by the overhead view. Roots stay fixed and
+bodies remain present throughout the cycle, with no animated sprite scaling,
+image warping or fading.
+
+Set **Tentacle color** and **Smoke color** separately. Grayscale shading keeps
+volume and detail across dark and vivid palettes. Subtle ground shadows are
+rendered into the same frames as the bodies. Smoke is always below the tentacles.
+Adjust density, minimum–maximum size, speed, random mirroring, and smoke opacity
+and size. Sizes stay fixed during playback; the wave variant has a genuinely
+longer body. Mirroring reflects the complete body and shadow together.
+
+**Distance from edge (%)** controls the minimum distance of the bases from outer
+edges and holes, independently of sprite size. The default is **10% of one grid
+cell**; use **0** for placement up to the edge. The Region limits only the bases:
+bodies, shadows and smoke can extend beyond its edges and over holes. This lets
+large individuals populate the whole area instead of collecting
+in its center. Set speed to zero to pause the current pose and smoke; the seed
+preserves placement, size, mirroring and independent phases after reload.
 
 ### Arrange effects around tokens
 

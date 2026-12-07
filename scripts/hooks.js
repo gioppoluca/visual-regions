@@ -1,3 +1,6 @@
+import { BlackTentaclesBehavior } from "./behaviors/black-tentacles-behavior.js";
+import { BlackTentaclesVisual } from "./visuals/black-tentacles-visual.js";
+import { BlackTentaclesConfig } from "./sheets/black-tentacles-config.js";
 import { InscriptionsBehavior } from "./behaviors/inscriptions-behavior.js";
 import { InscriptionsVisual } from "./visuals/inscriptions-visual.js";
 import { InscriptionsConfig } from "./sheets/inscriptions-config.js";
@@ -109,6 +112,10 @@ export function registerHooks() {
       for (const region of canvas.regions.placeables) visualManager.syncRegion(region);
     });
     Hooks.callAll("visualRegionsRegisterRuneFonts", runeFonts);
+    visualRegistry.register("blackTentacles", {
+      label:"VISUAL_REGIONS.Types.BlackTentacles.Name",hint:"VISUAL_REGIONS.Types.BlackTentacles.Description",
+      icon:"fa-solid fa-worm",model:BlackTentaclesBehavior,visual:BlackTentaclesVisual,sheet:BlackTentaclesConfig,developerOnly:false
+    });
     visualRegistry.register("tentacles", {
       label:"VISUAL_REGIONS.Types.Tentacles.Name",hint:"VISUAL_REGIONS.Types.Tentacles.Description",
       icon:"fa-solid fa-worm",model:TentaclesBehavior,visual:TentaclesVisual,sheet:TentaclesConfig,developerOnly:false
