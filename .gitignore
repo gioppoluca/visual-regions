@@ -1,0 +1,4 @@
+.git
+*.otf
+LICENSES/
+package*.json
