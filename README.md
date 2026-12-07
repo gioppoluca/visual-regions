@@ -15,7 +15,7 @@ Effects follow the Scene Regions you create, so you can shape them around the fe
 
 ## Watch the demo
 
-[Download the full demo video (WebM)](img/visual%20regions.webm?raw=true)
+[View the full demo video](https://github.com/user-attachments/assets/dbe86378-9c64-4b03-a2c3-717f14c50345)
 
 ## Make the map part of the encounter
 
