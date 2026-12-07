@@ -1,4 +1,4 @@
-- ![](https://img.shields.io/badge/Foundry-v13-informational)![](https://img.shields.io/badge/Foundry-v14-informational)
+- ![](https://img.shields.io/badge/Foundry-v14-informational)
 - ![Latest Release Download Count](https://img.shields.io/github/downloads/gioppoluca/visual-regions/latest/module.zip)
 - ![Total Download Count](https://img.shields.io/github/downloads/gioppoluca/visual-regions/total?color=d1b124&label=Total%20Download)
 - ![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Fvisual-regions&colorB=4aa94a)
@@ -11,7 +11,7 @@ Visual Regions adds animated terrain, atmospheric effects, and magical details t
 
 Effects follow the Scene Regions you create, so you can shape them around the features already on your map. Draw an area yourself, select it with the Magic Wand, or refine it with the brush, then choose the look that fits your encounter.
 
-**25 visual styles · Foundry VTT v14 · English and Italian**
+**25 visual styles · Foundry VTT v14**
 
 ## Make the map part of the encounter
 
