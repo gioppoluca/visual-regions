@@ -25,6 +25,12 @@ runeFonts.register("arcane-sigils",{label:"Arcane Sigils",
   image:`modules/${MODULE_ID}/assets/runes/arcane-sigils/atlas.png`,
   metadata:`modules/${MODULE_ID}/assets/runes/arcane-sigils/atlas.json`,
   characters:Array.from({length:24},(_,i)=>0xe100+i)});
+for(const [id,label]of [["chymic","Chymic"],["umberune","Umberune"],["hayghin-daedric","Hayghin Daedric"]]){
+  runeFonts.register(id,{label,
+    image:`modules/${MODULE_ID}/assets/runes/${id}/atlas.png`,
+    metadata:`modules/${MODULE_ID}/assets/runes/${id}/atlas.json`,
+    characters:[...Array.from({length:26},(_,i)=>0x41+i),...Array.from({length:10},(_,i)=>0x30+i)]});
+}
 const loaded=new Map();
 async function loadDistanceTexture(path) {
   const response=await fetch(path);

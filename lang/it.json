@@ -464,7 +464,7 @@
       "animationSpeed": "Velocità animazione",
       "AboveTokens": "Rune sopra i token",
       "Help": {
-        "font": "Alcarin Tengwar e Noto Sans Runic sono inclusi. Il selettore può contenere altri pacchetti di font. La sequenza è decorativa: non traduce testo e non contiene segni combinati.",
+        "font": "Scegli Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune o Hayghin Daedric. La sequenza è decorativa: non traduce testo e non contiene segni combinati.",
         "inset": "Distanza dal bordo al centro della striscia, in percentuale della griglia (100 = una casella). I contorni esterni si restringono e i buchi si allargano. Se lo spazio è insufficiente, il percorso scompare: riduci distanza o corpo.",
         "runeSize": "Corpo del font in percentuale della griglia. La dimensione visibile dipende dal glifo. Mantieni una distanza dal bordo sufficiente per rune e alone.",
         "spacing": "Spazio aggiuntivo tra le celle dei glifi, in percentuale della griglia. I simboli sono distribuiti uniformemente su ciascun contorno; massimo 2048 rune per comportamento.",

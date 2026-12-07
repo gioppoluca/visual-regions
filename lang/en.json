@@ -464,7 +464,7 @@
       "animationSpeed": "Animation speed",
       "AboveTokens": "Runes above tokens",
       "Help": {
-        "font": "Alcarin Tengwar and Noto Sans Runic are included. The selector supports additional font packs. The sequence is decorative: it does not translate text or use combining marks.",
+        "font": "Choose Alcarin Tengwar, Noto Sans Runic, Arcane Sigils, Chymic, Umberune or Hayghin Daedric. The sequence is decorative: it does not translate text or use combining marks.",
         "inset": "Distance from the edge to the strip center, as a percentage of grid size (100 = one cell). Outer contours shrink and holes expand. Paths disappear where space is insufficient: reduce distance or font size.",
         "runeSize": "Font em size as a percentage of grid size. Visible size depends on the glyph. Allow enough distance from the edge for runes and their glow.",
         "spacing": "Additional gap between glyph cells as a percentage of grid size. Symbols are evenly distributed on each contour; maximum 2048 runes per behavior.",

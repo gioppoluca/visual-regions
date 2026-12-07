@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#171c23}canvas{display:block}</style></head><body>
+<!-- Serve the module root, also mapping /modules/visual-regions/ to that root. -->
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="/node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+const app=new PIXI.Application({width:1200,height:760,backgroundColor:0x171c23,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {RunesVisual}=await import('/scripts/visuals/runes-visual.js');
+const {loadRuneFont}=await import('/scripts/visuals/runes/fonts.js');
+const specs=[['chymic','Chymic','#e5b866'],['umberune','Umberune','#aa75ee'],['hayghin-daedric','Hayghin Daedric','#ed665a']];
+const visuals=[],holeCenters=[];
+const background=new PIXI.Graphics();app.stage.addChild(background);
+background.lineStyle(1,0x354352,.4);for(let x=0;x<1200;x+=50)background.moveTo(x,0).lineTo(x,760);for(let y=0;y<760;y+=50)background.moveTo(0,y).lineTo(1200,y);
+const inside=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(v=>({X:v.x,Y:v.y})))!==0;
+for(const [i,[id,label,color]]of specs.entries()){
+  const x=35+i*400,y=90;
+  const path=[[0,0],[330,0],[330,225],[290,225],[290,610],[0,610]].map(([a,b])=>({x:x+a,y:y+b}));
+  const hole=[[90,225],[210,225],[210,365],[90,365]].map(([a,b])=>({x:x+a,y:y+b}));
+  const tree={*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>inside(p,path)&&!inside(p,hole),
+    drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}};
+  background.lineStyle(1,0x647581,.5);tree.drawShape(background);holeCenters.push([x+150,y+295]);
+  const d={font:id,color,opacity:1,inset:30,runeSize:28,spacing:9,includeHoles:true,corners:'round',glow:1.6,glowWidth:.85,
+    animation:'steady',animationSpeed:.2,surfaceAboveTokens:false,linesEnabled:false,lineDistance:24,lineWidth:1,scrollEnabled:false,scrollSpeed:15};
+  const v=new RunesVisual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+  const text=new PIXI.Text(label,{fontSize:24,fill:0xe9e1d3});text.position.set(x,28);app.stage.addChild(text);
+}
+const flush=()=>new Promise(r=>setTimeout(r,25));
+for(let i=0;i<200&&!visuals.every(v=>v.runeCount>0);i++)await flush();
+if(!visuals.every(v=>v.mesh))throw new Error('Font atlas failed to load');
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+app.render();window.visuals=visuals;
+window.checkAdditionalFonts=async()=>{
+  const checks=[];
+  for(const [i,v]of visuals.entries()){
+    const read=()=>Array.from(app.renderer.extract.pixels(v.container)),image=read();let visible=0,halo=0;
+    for(let p=3;p<image.length;p+=4){if(image[p]>128)visible++;if(image[p]>0&&image[p]<128)halo++;}
+    if(visible<100||halo<100||v.runeCount<12)throw new Error('Glyphs or glow invisible: '+specs[i][0]);
+    const geometry=v.mesh.geometry,positions=Array.from(geometry.getBuffer('aVertexPosition').data);
+    v.config.animation='pulse';v.update(v.behavior);v.animate(100);v.animate(100);
+    if(image.join()===read().join())throw new Error('Pulse did not change pixels');
+    if(positions.join()!==Array.from(geometry.getBuffer('aVertexPosition').data).join())throw new Error('Pulse moved glyphs');
+    v.config.scrollEnabled=true;v.update(v.behavior);v.animate(100);
+    if(positions.join()===Array.from(geometry.getBuffer('aVertexPosition').data).join())throw new Error('Scroll failed');
+    if(v.mesh.geometry!==geometry)throw new Error('Animation rebuilt geometry');
+    v.config.scrollEnabled=false;v.config.animation='steady';v.update(v.behavior);
+    checks.push({font:specs[i][0],glyphs:v.runeCount,visiblePixels:visible,haloPixels:halo,pulse:true,scroll:true,resourceReuse:true});
+  }
+  const frame=PIXI.RenderTexture.create({width:1200,height:760});
+  const stage=()=>{app.renderer.render(app.stage,{renderTexture:frame});return app.renderer.extract.pixels(frame);};
+  const before=stage();for(const v of visuals)v.container.visible=false;const after=stage();for(const v of visuals)v.container.visible=true;
+  for(const [x,y]of [...holeCenters,[10,400],[1180,400]]){
+    const p=(y*1200+x)*4;if(before.slice(p,p+4).join()!==after.slice(p,p+4).join())throw new Error('Hole or exterior changed');
+  }
+  frame.destroy(true);
+  // Switch the same Region between all packs, then exercise a superseded async update.
+  const v=visuals[0];
+  for(const [id]of specs){v.config.font=id;v.update(v.behavior);await flush();if(!v.mesh||v.fontPack.definition.id!==id)throw new Error('Font switching failed');}
+  v.config.font='chymic';v.update(v.behavior);v.config.font='umberune';v.update(v.behavior);await flush();
+  if(v.fontPack.definition.id!=='umberune')throw new Error('Stale font update replaced current selection');
+  v.config.font='chymic';v.update(v.behavior);await flush();
+  for(const [id]of specs)if((await loadRuneFont(id)).data.atlas.type!=='mtsdf')throw new Error('Wrong atlas type');
+  app.render();return {webgl:2,checks,holes:true,exterior:true,fontSwitching:true,supersededLoad:true};
+};
+window.ready=true;
+</script></body></html>
