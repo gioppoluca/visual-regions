@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:800,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {SmokeBehavior}=await import('../scripts/behaviors/smoke-behavior.js');const {SmokeVisual}=await import('../scripts/visuals/smoke-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(SmokeBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<800;y+=50)for(let x=0;x<1000;x+=50)bg.beginFill(((x+y)/50)%2?0x514d40:0x625e4f).drawRect(x,y,50,50).endFill();
+const path=[{x:70,y:110},{x:930,y:110},{x:930,y:690},{x:580,y:690},{x:580,y:580},{x:70,y:580}],hole=Array.from({length:40},(_,i)=>({x:750+Math.cos(i/40*Math.PI*2)*65,y:270+Math.sin(i/40*Math.PI*2)*65}));
+const pointIn=(p,points)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},points.map(p=>({X:p.x,Y:p.y})))!==0;
+const tree={bounds:{x:70,y:110,width:860,height:580},area:860*470+350*110-Math.PI*65*65,
+ *[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>pointIn(p,path)&&!pointIn(p,hole),
+ drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}};
+const d={...defaults(),texture:'../assets/smoke/smoke-atlas.png'},v=new SmokeVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics();token.beginFill(0x732f20).lineStyle(4,0xc0ad58).drawCircle(500,350,45).endFill();token.beginFill(0xd0b263).drawPolygon([477,375,500,312,523,375,500,361]).endFill();app.stage.addChildAt(token,app.stage.getChildIndex(v.particlesRoot));
+const text=new PIXI.Text('Smoke · veil and banks below / above token',{fontSize:21,fill:0xefecdf});text.position.set(70,50);app.stage.addChild(text);
+window.ready=false;for(let i=0;i<400&&!(v.lower.banks.mesh&&v.upper.banks.mesh);i++)await new Promise(r=>setTimeout(r,25));if(!(v.lower.banks.mesh&&v.upper.banks.mesh))throw new Error('Smoke atlas did not load');
+window.checkSmoke=async()=>{
+ const pixels=root=>Array.from(app.renderer.extract.pixels(root)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const lower=v.lower.banks.mesh,upper=v.upper.banks.mesh,field=v.boundaryTexture;
+ const first=pixels(v.lower.root);for(let i=0;i<10;i++)v.animate(100);if(same(first,pixels(v.lower.root)))throw new Error('Smoke did not move');
+ d.speed=0;d.evolution=0;v.update(v.behavior);const frozen=pixels(v.lower.root);v.animate(100);if(!same(frozen,pixels(v.lower.root))||v._ticker)throw new Error('Pause failed');
+ const near=pixels(v.lower.root);d.edgeFade=2;v.update(v.behavior);const soft=pixels(v.lower.root);let a=0,b=0;for(let i=3;i<near.length;i+=4){a+=near[i];b+=soft[i];}if(b>=a)throw new Error('Wider edge fade did not reduce smoke');
+ if(v.boundaryTexture!==field||v.lower.banks.mesh!==lower||v.upper.banks.mesh!==upper)throw new Error('Appearance edits rebuilt resources');
+ d.edgeFade=.5;v.update(v.behavior);app.render();const before=pixels(app.stage);v.particlesRoot.visible=false;const noUpper=pixels(app.stage);v.particlesRoot.visible=true;v.surfaceRoot.visible=false;const noLower=pixels(app.stage);v.surfaceRoot.visible=true;
+ let upperHits=0;for(let y=325;y<375;y+=3)for(let x=475;x<525;x+=3){if(Math.hypot(x-500,y-350)>30)continue;const i=(y*1000+x)*4;
+  if(before.slice(i,i+4).join()!==noUpper.slice(i,i+4).join())upperHits++;
+  if(before.slice(i,i+4).join()!==noLower.slice(i,i+4).join())throw new Error('Lower smoke painted over token');
+ }if(upperHits<10)throw new Error('No upper smoke crossing token');
+ v.surfaceRoot.visible=v.particlesRoot.visible=false;const ground=pixels(app.stage);v.surfaceRoot.visible=v.particlesRoot.visible=true;
+ for(const [x,y]of [[750,270],[300,650],[30,400]]){const i=(y*1000+x)*4;if(before.slice(i,i+4).join()!==ground.slice(i,i+4).join())throw new Error('Hole/cutout/outside not preserved');}
+ d.banksEnabled=false;v.update(v.behavior);if(v.lower.banks.mesh||v.upper.banks.mesh)throw new Error('Banks toggle failed');d.banksEnabled=true;v.update(v.behavior);await new Promise(r=>setTimeout(r,20));
+ d.speed=.12;d.evolution=.07;v.update(v.behavior);app.ticker.remove(v._ticker);
+ return {movement:true,pause:true,edgeFade:true,fieldReuse:true,meshReuse:true,upperHits,tokenLayers:true,holes:true,banksToggle:true,lowerBanks:v.lower.banks.particles.length,upperBanks:v.upper.banks.particles.length};
+};
+app.render();window.ready=true;
+</script></body></html>

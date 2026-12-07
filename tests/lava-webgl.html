@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={settings:{get:()=>false},user:{isGM:true},i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1100,height:800,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const {LavaBehavior}=await import('../scripts/behaviors/lava-behavior.js');const {LavaVisual}=await import('../scripts/visuals/lava-visual.js');
+const {pickFlowOrigin}=await import('../scripts/sheets/flow-origin-picker.js');
+const d=Object.fromEntries(Object.entries(LavaBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const path=[{x:60,y:120},{x:850,y:120},{x:850,y:690},{x:640,y:690},{x:640,y:350},{x:60,y:350}],hole=Array.from({length:24},(_,i)=>({x:430+Math.cos(i/24*Math.PI*2)*37,y:235+Math.sin(i/24*Math.PI*2)*37}));
+const pointIn=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(p=>({X:p.x,Y:p.y})))!==0;
+const tree={bounds:{x:60,y:120,width:790,height:570},area:790*230+210*340-Math.PI*37*37,*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>pointIn(p,path)&&!pointIn(p,hole),
+ sampleInterior(){for(let i=0;i<10000;i++){const p={x:60+Math.random()*790,y:120+Math.random()*570};if(this.testPoint(p))return p;}},
+ drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}};
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<800;y+=50)for(let x=0;x<1100;x+=50)bg.beginFill(((x+y)/50)%2?0x423e36:0x5c5547).drawRect(x,y,50,50).endFill();
+const v=new LavaVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics().beginFill(0x22472f).lineStyle(4,0xe3d496).drawCircle(745,490,30).endFill();app.stage.addChild(token);
+const text=new PIXI.Text('Lava · flowmap + rigid crusts',{fontSize:24,fill:0xefecdf});text.position.set(60,55);app.stage.addChild(text);
+window.checkLava=()=>{
+ const pixels=root=>Array.from(app.renderer.extract.pixels(root)),same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const mesh=v.surface,crust=v.crusts.mesh,field=v.flowTexture,first=pixels(mesh),positions=v.crusts.positions.slice(),ids=v.crusts.transport.plates.map(p=>p.id);
+ for(let i=0;i<20;i++)v.animate(100);const later=pixels(mesh);let motion=0;for(let i=0;i<later.length;i+=4)if(later[i]!==first[i]||later[i+1]!==first[i+1]||later[i+2]!==first[i+2])motion++;
+ if(motion<1000||same(positions,Array.from(v.crusts.positions)))throw Error('No liquid/crust motion '+motion+'/'+same(positions,Array.from(v.crusts.positions)));
+ if(v.surface!==mesh||v.crusts.mesh!==crust||v.flowTexture!==field)throw Error('Animation rebuilt resources');
+ d.flowSpeed=d.boilSpeed=0;v.update(v.behavior);const paused=pixels(v.container);v.animate(100);if(!same(paused,pixels(v.container)))throw Error('Pause failed');
+ d.platesEnabled=false;v.update(v.behavior);const liquidOnly=pixels(v.container);if(same(liquidOnly,paused))throw Error('No visible crusts');
+ d.opacity=0;v.update(v.behavior);if(pixels(v.container).some((n,i)=>i%4===3&&n))throw Error('Opacity not clear');
+ d.opacity=1;d.platesEnabled=true;d.inlet='custom';d.inletX=745;d.inletY=200;v.update(v.behavior);
+ if(!v.field.interiorSource||v.field.nodes[v.field.roots[0]].x<600)throw Error('Internal origin not honored');
+ d.inlet='auto';d.flowSpeed=.18;d.boilSpeed=.25;v.update(v.behavior);
+ app.render();const scene=pixels(app.stage);v.surfaceRoot.visible=v.particlesRoot.visible=false;const ground=pixels(app.stage);v.surfaceRoot.visible=v.particlesRoot.visible=true;
+ for(const [x,y]of [[430,235],[745,490],[200,500]]){const i=(y*1100+x)*4;if(scene.slice(i,i+4).join()!==ground.slice(i,i+4).join())throw Error('Hole/token/outside changed');}
+ return {holesAndTokens:true,motionPixels:motion,crusts:ids.length,crustMotion:true,pause:true,resourceReuse:true,disabledCrusts:true,clearAlpha:true,internalOrigin:true};
+};
+window.Hooks={listeners:new Map(),on(name,fn){this.listeners.set(name,fn);},off(name){this.listeners.delete(name);}};
+window.ui={notifications:{warn:()=>window.invalidClicks=(window.invalidClicks??0)+1}};
+canvas.canvasCoordinatesFromClient=p=>{const r=app.view.getBoundingClientRect();return app.stage.toLocal(new PIXI.Point(p.x-r.left,p.y-r.top));};
+window.startLavaPick=()=>{window.pickResult=undefined;pickFlowOrigin(tree,undefined,'VISUAL_REGIONS.Lava.InvalidOrigin').then(p=>window.pickResult=p);};
+window.onScreen=(x,y)=>{const p=app.stage.toGlobal(new PIXI.Point(x,y)),r=app.view.getBoundingClientRect();return{x:p.x+r.left,y:p.y+r.top};};
+const wait=setInterval(()=>{if(!v.crusts.mesh)return;clearInterval(wait);app.render();window.ready=true;},20);
+</script></body></html>

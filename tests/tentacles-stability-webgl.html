@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],indices=[];let group=null;const groups=[];
+  for(const node of region.document.polygonTree){if(!node.isHole){group={flat:[],holes:[]};groups.push(group);}else group.holes.push(group.flat.length/2);for(const p of node.path)group.flat.push(p.x,p.y);}
+  for(const g of groups){const start=flat.length/2;indices.push(...PIXI.utils.earcut(g.flat,g.holes,2).map(i=>i+start));flat.push(...g.flat);}
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field,SchemaField:Field,ArrayField:class extends Field{constructor(element,options){super(options);}}},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:480,height:360,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const {TentaclesBehavior}=await import('../scripts/behaviors/tentacles-behavior.js');const {TentaclesVisual}=await import('../scripts/visuals/tentacles-visual.js');
+const d=Object.fromEntries(Object.entries(TentaclesBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));d.quality='low';d.animation='static';d.shadow=0;
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<360;y+=40)for(let x=0;x<480;x+=40)bg.beginFill(((x+y)/40)%2?0x514d40:0x625e4f).drawRect(x,y,40,40).endFill();
+const path=[{x:80,y:60},{x:400,y:60},{x:400,y:340},{x:80,y:340}],tree={bounds:{x:80,y:60,width:320,height:280},area:89600,*[Symbol.iterator](){yield{path,isHole:false};},testPoint:p=>p.x>=80&&p.x<=400&&p.y>=60&&p.y<=340};
+const v=new TentaclesVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+function readFloat(rt){const gl=app.renderer.gl,out=new Float32Array(rt.width*rt.height*4);app.renderer.renderTexture.bind(rt);gl.readPixels(0,0,rt.width,rt.height,gl.RGBA,gl.FLOAT,out);if(gl.getError())throw Error('Float read error');app.renderer.renderTexture.bind(null);return out;}
+let previous=null;
+window.stabilitySnapshot=()=>{
+ const s=v.simulation,pixels=readFloat(s.texture),points=[],mask=new Uint8Array(s.domain.width*s.domain.height);let overlap=0,union=0;
+ for(let i=0;i<mask.length;i++){mask[i]=Math.max(...pixels.slice(i*4,i*4+4))>.07?1:0;if(mask[i])points.push([i%s.domain.width,Math.floor(i/s.domain.width)]);if(previous){if(mask[i]&&previous[i])overlap++;if(mask[i]||previous[i])union++;}}
+ previous=mask;let x=0,y=0;for(const p of points){x+=p[0];y+=p[1];}x/=points.length;y/=points.length;let xx=0,yy=0,xy=0;for(const p of points){xx+=(p[0]-x)**2;yy+=(p[1]-y)**2;xy+=(p[0]-x)*(p[1]-y);}xx/=points.length;yy/=points.length;xy/=points.length;const det=Math.max(xx*yy-xy*xy,.001);let sum=0,square=0;
+ for(const p of points){const dx=p[0]-x,dy=p[1]-y,r=Math.sqrt(Math.max(0,(yy*dx*dx+xx*dy*dy-2*xy*dx*dy)/det));sum+=r;square+=r*r;}
+ const mean=sum/points.length,cv=Math.sqrt(Math.max(0,square/points.length-mean*mean))/mean;
+ if(s.stepCount>=780&&(cv<.21||points.length/mask.length<.27))throw Error('Default tentacles collapsed toward an ellipse: '+JSON.stringify({seconds:s.stepCount/30,radialCV:cv,coverage:points.length/mask.length}));
+ v.syncTexture();app.render();return {seconds:s.stepCount/30,coverage:points.length/mask.length,radialCV:cv,overlap:union?overlap/union:null};
+};
+window.advanceStability=(steps)=>{for(let i=0;i<steps;i++)v.simulation.step();return stabilitySnapshot();};
+window.resetStability=(variation)=>{if('variation'in d)d.variation=variation;v.refreshGeometry();app.ticker.remove(v._ticker);previous=null;return true;};
+window.ready=true;app.render();
+</script></body></html>

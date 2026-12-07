@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}},data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:740,backgroundColor:0x454738,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {WebBehavior}=await import('../scripts/behaviors/web-behavior.js');const {WebVisual}=await import('../scripts/visuals/web-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(WebBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const bg=new PIXI.Graphics();app.stage.addChild(bg);bg.lineStyle(1,0x151911,.6);for(let x=0;x<1000;x+=50)bg.moveTo(x,0).lineTo(x,740);for(let y=0;y<740;y+=50)bg.moveTo(0,y).lineTo(1000,y);
+const tree={bounds:{x:80,y:100,width:840,height:550},area:840*550-Math.PI*60*60,testPoint:p=>p.x>=80&&p.x<=920&&p.y>=100&&p.y<=650&&Math.hypot(p.x-720,p.y-220)>60};
+const v=new WebVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:{...defaults(),texture:'../assets/web/web-atlas.png'}});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics();token.beginFill(0x731b18).lineStyle(4,0xc0ad58).drawCircle(500,350,48).endFill();token.beginFill(0xd0b263).drawPolygon([475,375,500,310,525,375,500,360]).endFill();app.stage.addChildAt(token,app.stage.getChildIndex(v.particlesRoot));window.token=token;
+const outline=new PIXI.Graphics();outline.lineStyle(2,0xa4a78d,.6).drawRect(80,100,840,550).drawCircle(720,220,60);app.stage.addChild(outline);
+const title=new PIXI.Text('Web · layers below and above token',{fill:0xefecdf,fontSize:23});title.position.set(80,45);app.stage.addChild(title);
+window.ready=false;for(let i=0;i<400&&!(v.lower.mesh&&v.upper.mesh);i++)await new Promise(r=>setTimeout(r,25));if(!(v.lower.mesh&&v.upper.mesh))throw new Error('Web atlas did not load');
+window.checkWeb=()=>{
+ const pixels=root=>Array.from(app.renderer.extract.pixels(root));const mesh=v.lower.mesh,upper=v.upper.mesh,positions=mesh.geometry.getBuffer('aVertexPosition').data.slice();
+ v.config.swayEnabled=false;v.update(v.behavior);const first=pixels(v.container);v.config.swayEnabled=true;v.update(v.behavior);v.animate(100);const later=pixels(v.container);if(JSON.stringify(first)===JSON.stringify(later))throw new Error('No silk movement');
+ if(JSON.stringify([...positions])!==JSON.stringify([...mesh.geometry.getBuffer('aVertexPosition').data]))throw new Error('Patch centers moved');
+ v.config.swaySpeed=0;v.update(v.behavior);if(v._ticker)throw new Error('Pause retained ticker');
+ v.config.swayEnabled=false;v.update(v.behavior);if(JSON.stringify(first)!==JSON.stringify(pixels(v.container)))throw new Error('Static shape was not restored');
+ v.config.lowerOpacity=.4;v.config.color='#c9d8e6';v.update(v.behavior);if(v.lower.mesh!==mesh||v.upper.mesh!==upper)throw new Error('Material changes rebuilt meshes');
+ const index=obj=>app.stage.getChildIndex(obj);if(!(index(v.surfaceRoot)<index(token)&&index(token)<index(v.particlesRoot)))throw new Error('Wrong token order');
+ v.config.lowerOpacity=.85;v.config.color='#e8e4d8';v.config.swayEnabled=true;v.config.swaySpeed=.06;v.update(v.behavior);app.ticker.remove(v._ticker);
+ const a=app.renderer.extract.pixels(v.container);if(!a.some((value,i)=>i%4===3&&value>0&&value<200))throw new Error('No translucent threads');
+ return {movement:true,stationaryCenters:true,restoredStatic:true,pause:true,meshReuse:true,tokenOrdering:true,transparentThreads:true,lowerPatches:v.lower.patchCount,upperPatches:v.upper.patchCount};
+};
+app.render();window.ready=true;
+</script></body></html>

@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}},data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:800,backgroundColor:0x575041,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {MossBehavior}=await import('../scripts/behaviors/moss-behavior.js');const {MossVisual}=await import('../scripts/visuals/moss-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(MossBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const bg=new PIXI.Graphics();app.stage.addChild(bg);bg.lineStyle(1,0x27261f,.5);for(let x=0;x<1000;x+=50)bg.moveTo(x,0).lineTo(x,800);for(let y=0;y<800;y+=50)bg.moveTo(0,y).lineTo(1000,y);
+window.visuals=[];
+for(const [x,mode,label] of [[40,'original','Original colors · colonies'],[530,'palette','Selective palette · 3 groups']]){
+ const t={bounds:{x,y:100,width:430,height:600},area:430*600-Math.PI*45*45,testPoint:p=>p.x>=x&&p.x<=x+430&&p.y>=100&&p.y<=700&&Math.hypot(p.x-x-310,p.y-210)>45};
+ const d={...defaults(),texture:'../assets/moss/moss-atlas.png',maskTexture:'../assets/moss/moss-mask.png',colorMode:mode,color1:'#286d67',color2:'#876287',color3:'#b6a350'};
+ const v=new MossVisual({document:{polygonTree:t,elevation:{bottom:0}}},{system:d});v.mount(app.stage);visuals.push(v);
+ const outline=new PIXI.Graphics();outline.lineStyle(1,0xd1c9a0,.6).drawRect(x,100,430,600).drawCircle(x+310,210,45);app.stage.addChild(outline);
+ const text=new PIXI.Text(label,{fontSize:18,fill:0xefecdf});text.position.set(x,55);app.stage.addChild(text);
+}
+window.ready=false;for(let i=0;i<400&&!visuals.every(v=>v.mesh);i++)await new Promise(r=>setTimeout(r,25));if(!visuals.every(v=>v.mesh))throw new Error('Moss atlas did not load');
+window.checkMoss=()=>{
+ const v=visuals[1],read=()=>Array.from(app.renderer.extract.pixels(v.container)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const mesh=v.mesh;
+ v.config.relief=0;v.config.colorMode='original';v.update(v.behavior);const original=read();
+ v.config.colorMode='palette';v.config.colorizeStrength=0;v.update(v.behavior);if(!same(original,read()))throw new Error('Zero strength changed original colors');
+ v.config.colorizeStrength=1;v.update(v.behavior);const colored=read();let changed=0,preserved=0;
+ for(let i=0;i<original.length;i+=4)if(original[i+3]>100){if(original[i]!==colored[i]||original[i+1]!==colored[i+1]||original[i+2]!==colored[i+2])changed++;else preserved++;}
+ if(changed<100||preserved<100)throw new Error('Selective colorization did not preserve original areas');
+ const groups=[];for(const field of ['color1','color2','color3']){const saved=v.config[field];v.config[field]='#ff0011';v.update(v.behavior);const a=read();let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==colored[i]||a[i+1]!==colored[i+1]||a[i+2]!==colored[i+2])n++;if(n<10)throw new Error('No visible pixels for '+field);groups.push(n);v.config[field]=saved;v.update(v.behavior);}
+ v.config.relief=1;v.update(v.behavior);const relief=read();if(same(colored,relief))throw new Error('Relief had no effect');v.config.lightAngle=45;v.update(v.behavior);if(same(relief,read()))throw new Error('Light angle had no effect');
+ v.config.opacity=.4;v.update(v.behavior);if(!read().some((a,i)=>i%4===3&&a>0&&a<150))throw new Error('Opacity failed');if(v.mesh!==mesh)throw new Error('Appearance edits rebuilt mesh');
+ v.config.opacity=1;v.config.relief=.6;v.config.lightAngle=225;v.update(v.behavior);
+ if(v._ticker)throw new Error('Static moss has a ticker');
+ return {selectiveColor:true,changedPixels:changed,protectedPixels:preserved,groups,relief:true,lightDirection:true,opacity:true,meshReuse:true,noTicker:true,patches:visuals.map(v=>v.patchCount)};
+};
+app.render();window.ready=true;
+</script></body></html>

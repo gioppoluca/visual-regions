@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],indices=[];let group=null;const groups=[];
+  for(const node of region.document.polygonTree){if(!node.isHole){group={flat:[],holes:[]};groups.push(group);}else group.holes.push(group.flat.length/2);for(const p of node.path)group.flat.push(p.x,p.y);}
+  for(const g of groups){const start=flat.length/2;indices.push(...PIXI.utils.earcut(g.flat,g.holes,2).map(i=>i+start));flat.push(...g.flat);}
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:480,height:360,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const {ThundercloudBehavior}=await import('../scripts/behaviors/thundercloud-behavior.js');const {ThundercloudVisual}=await import('../scripts/visuals/thundercloud-visual.js');
+const d=Object.fromEntries(Object.entries(ThundercloudBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));d.quality='low';d.flashCount=d.flashRate=0;
+const bg=new PIXI.Graphics();bg.sortLayer=0;app.stage.addChild(bg);for(let y=0;y<360;y+=40)for(let x=0;x<480;x+=40)bg.beginFill(((x+y)/40)%2?0x514d40:0x625e4f).drawRect(x,y,40,40).endFill();
+const path=[{x:40,y:80},{x:420,y:80},{x:420,y:320},{x:320,y:320},{x:320,y:180},{x:40,y:180}],hole=[{x:360,y:120},{x:400,y:120},{x:400,y:160},{x:360,y:160}],island=Array.from({length:24},(_,i)=>({x:90+Math.cos(i/24*Math.PI*2)*30,y:260+Math.sin(i/24*Math.PI*2)*30}));
+const contains=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(p=>({X:p.x,Y:p.y})))!==0;
+const tree={bounds:{x:40,y:80,width:380,height:240},area:380*100+100*140-1600+Math.PI*900,*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};yield{path:island,isHole:false};},testPoint:p=>(contains(p,path)&&!contains(p,hole))||contains(p,island),sampleInterior(){for(let i=0;i<10000;i++){const p={x:40+Math.random()*380,y:80+Math.random()*240};if(this.testPoint(p))return p;}}};
+const v=new ThundercloudVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics().beginFill(0x753a24).lineStyle(2,0xe2c37f).drawCircle(370,265,20).endFill();token.sortLayer=700;app.stage.addChild(token);const text=new PIXI.Text('Thundercloud · Region-shaped volume',{fontSize:18,fill:0xefecdf});text.position.set(40,35);text.sortLayer=1000;app.stage.addChild(text);app.stage.sortChildren=()=>app.stage.children.sort((a,b)=>(a.sortLayer??0)-(b.sortLayer??0));app.stage.sortChildren();
+function pixels(root){const rt=PIXI.RenderTexture.create({width:480,height:360});app.renderer.render(root,{renderTexture:rt,clear:true});const out=Array.from(app.renderer.extract.pixels(rt));rt.destroy(true);return out;}
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+window.checkThundercloud=()=>{
+ const display=v.container,compute=v.compute,boundary=v.boundaryTexture,texture=v.cloudTexture,first=pixels(display);
+ let opaque=0,partial=0;for(let i=3;i<first.length;i+=4){if(first[i]>1)opaque++;if(first[i]>1&&first[i]<254)partial++;}if(opaque<1000||partial<1000)throw Error('Missing translucent cloud');
+ for(const [x,y]of [[380,140],[200,250],[10,230]])if(first[(y*480+x)*4+3])throw Error('Cloud paints hole/cutout/outside');
+ for(const [x,y]of [[100,130],[370,280],[90,260]])if(first[(y*480+x)*4+3]<2)throw Error('Cloud retains spherical bounds or loses a component');
+ for(let i=0;i<8;i++)v.animate(100);if(same(first,pixels(display)))throw Error('No volume evolution');
+ d.cloudSpeed=0;v.update(v.behavior);const paused=pixels(display);v.animate(100);v.animate(100);if(!same(paused,pixels(display))||v._ticker)throw Error('Static cloud does not pause');
+ d.flashCount=2;d.flashRate=1.2;v.update(v.behavior);v.flashes.events=[{x:370,y:240,z:0,age:.2,duration:.4}];v.compute.shader.uniforms.uFlashes=v.flashUniforms();v.renderCloud();const lit=pixels(display);let changed=0;for(let i=0;i<lit.length;i+=4){if(lit[i]!==paused[i]||lit[i+1]!==paused[i+1]||lit[i+2]!==paused[i+2])changed++;if(lit[i+3]!==paused[i+3])throw Error('Flash changed cloud alpha');}if(changed<100)throw Error('No internal flash');
+ d.flashColor='#ff6c30';v.update(v.behavior);if(same(lit,pixels(display)))throw Error('Flash color ineffective');
+ if(v.container!==display||v.compute!==compute||v.boundaryTexture!==boundary||v.cloudTexture!==texture)throw Error('Material changes rebuilt owned data');
+ const scene=pixels(app.stage);v.surfaceRoot.visible=false;const ground=pixels(app.stage);v.surfaceRoot.visible=true;let tokenHits=0;for(let y=255;y<275;y++)for(let x=360;x<380;x++){const i=(y*480+x)*4;if(scene.slice(i,i+4).join()!==ground.slice(i,i+4).join())tokenHits++;}if(tokenHits<10)throw Error('Not above token');
+ d.flashCount=0;v.update(v.behavior);if(!same(paused,pixels(display)))throw Error('Disabling flashes does not restore unlit cloud');
+ d.opacity=0;v.update(v.behavior);if(pixels(display).some((n,i)=>i%4===3&&n))throw Error('Opacity zero not transparent');
+ d.opacity=.65;d.quality='balanced';v.update(v.behavior);if(v.cloudTexture===texture||texture.baseTexture)throw Error('Quality retained obsolete render texture');
+ const result={cloudPixels:opaque,translucentPixels:partial,internalFlashPixels:changed,tokenHits,holes:true,disconnected:true,cloudPause:true,flashColor:true,stableAlpha:true,resourceReuse:true,zeroOpacity:true,quality:true};
+ d.quality='low';d.flashCount=3;d.flashColor='#b366ff';d.cloudSpeed=.3;v.update(v.behavior);v.flashes.events=[{x:370,y:240,z:0,age:.2,duration:.4}];v.compute.shader.uniforms.uFlashes=v.flashUniforms();v.renderCloud();app.ticker.remove(v._ticker);app.render();return result;
+};
+app.render();window.ready=true;
+</script></body></html>

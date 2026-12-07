@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1100,height:750,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const nativeFetch=window.fetch;window.fetch=(url,options)=>nativeFetch(typeof url==='string'&&url.startsWith('modules/')?'/'+url:url,options);
+const {MoldBehavior}=await import('../scripts/behaviors/mold-behavior.js');const {MoldVisual}=await import('../scripts/visuals/mold-visual.js');
+const {GreaseBehavior}=await import('../scripts/behaviors/grease-behavior.js');const {GreaseVisual}=await import('../scripts/visuals/grease-visual.js');
+const defaults=M=>Object.fromEntries(Object.entries(M.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<750;y+=50)for(let x=0;x<1100;x+=50)bg.beginFill(((x+y)/50)%2?0x4f4b40:0x69604f).drawRect(x,y,50,50).endFill();
+function region(x){
+ const path=[{x,y:110},{x:x+460,y:110},{x:x+460,y:660},{x:x+300,y:660},{x:x+300,y:590},{x,y:590}],hole=Array.from({length:40},(_,i)=>({x:x+330+Math.cos(i/40*Math.PI*2)*45,y:260+Math.sin(i/40*Math.PI*2)*45}));
+ const contains=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(p=>({X:p.x,Y:p.y})))!==0;
+ return {document:{elevation:{bottom:0},polygonTree:{bounds:{x,y:110,width:460,height:550},*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>contains(p,path)&&!contains(p,hole)}}};
+}
+const mold=new MoldVisual(region(50),{system:defaults(MoldBehavior)}),grease=new GreaseVisual(region(590),{system:defaults(GreaseBehavior)});
+mold.mount(app.stage);grease.mount(app.stage);app.ticker.remove(grease._ticker);window.visuals={mold,grease};
+const token=new PIXI.Graphics().beginFill(0x822f21).lineStyle(4,0xc0ad58).drawCircle(260,380,32).drawCircle(800,380,32).endFill();app.stage.addChild(token);
+for(const [label,x]of [['Mold · static colonies',50],['Grease · slow oily relief',590]]){const text=new PIXI.Text(label,{fontSize:23,fill:0xefecdf});text.position.set(x,45);app.stage.addChild(text);}
+window.checkSurfaces=()=>{
+ const pixels=root=>Array.from(app.renderer.extract.pixels(root)),same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const results={};
+ for(const [name,v]of Object.entries(visuals)){
+  const mesh=v.container,field=v.boundaryTexture,d=v.config,first=pixels(mesh),at=(data,x,y)=>data[((y-110)*460+x)*4+3];
+  let visible=0,translucent=0;for(let i=3;i<first.length;i+=4){if(first[i]>10)visible++;if(first[i]>10&&first[i]<220)translucent++;}
+  if(visible<1000||translucent<1000)throw new Error(name+' has no translucent material');
+  for(const [x,y]of [[330,260],[80,630]])if(at(first,x,y)!==0)throw new Error(name+' paints hole/cutout');
+  let edge=0;for(let x=0;x<460;x++)edge+=at(first,x,110);if(edge!==0)throw new Error(name+' hard boundary '+edge);
+  d.feather=2;v.update(v.behavior);const softer=pixels(mesh);let a=0,b=0;for(let i=3;i<first.length;i+=4){a+=first[i];b+=softer[i];}if(b>=a)throw new Error(name+' feather control ineffective');
+  d.feather=.65;d.seed=2147483647;v.update(v.behavior);if(same(first,pixels(mesh)))throw new Error(name+' seed ineffective');
+  d.seed=1;v.update(v.behavior);const original=pixels(mesh);
+  if(name==='mold'){
+   v.animate(100);if(!same(original,pixels(mesh)))throw new Error('Mold is moving');
+   d.detail=0;v.update(v.behavior);if(same(original,pixels(mesh)))throw new Error('Mold detail ineffective');d.detail=.75;
+   d.centerColor='#b04d30';v.update(v.behavior);if(same(original,pixels(mesh)))throw new Error('Mold color ineffective');d.centerColor='#626846';
+  }else{
+   for(let i=0;i<60;i++)v.animate(100);const later=pixels(mesh);let delta=0,alphaChanged=0;for(let i=0;i<later.length;i+=4){if(later[i]!==original[i])delta++;if(later[i+3]!==original[i+3])alphaChanged++;}
+   if(delta<500||alphaChanged!==0)throw new Error('Grease movement missing or alters coverage '+delta+'/'+alphaChanged);
+   d.speed=0;v.update(v.behavior);const paused=pixels(mesh);v.animate(100);if(!same(paused,pixels(mesh))||v._ticker)throw new Error('Grease pause failed');
+   d.iridescence=true;v.update(v.behavior);if(same(paused,pixels(mesh)))throw new Error('Iridescence ineffective');d.iridescence=false;
+   results.movementPixels=delta;results.stableAlpha=true;
+  }
+  v.update(v.behavior);if(v.container!==mesh||v.boundaryTexture!==field)throw new Error(name+' recreated resources');
+  d.opacity=0;v.update(v.behavior);const clear=pixels(mesh);if(clear.some((value,i)=>i%4===3&&value!==0))throw new Error(name+' opacity zero not clear');
+  d.opacity=name==='mold'?.9:.75;v.update(v.behavior);
+  results[name]={visible,translucent,boundaryAlpha:edge,holes:true,feather:true,seed:true,reuse:true};
+ }
+ app.render();const scene=pixels(app.stage);mold.surfaceRoot.visible=grease.surfaceRoot.visible=false;const ground=pixels(app.stage);mold.surfaceRoot.visible=grease.surfaceRoot.visible=true;
+ for(const [x,y]of [[260,380],[800,380],[380,260],[920,260],[30,400]]){const i=(y*1100+x)*4;if(scene.slice(i,i+4).join()!==ground.slice(i,i+4).join())throw new Error('Token/hole/outside changed');}
+ results.tokensAndBackground=true;return results;
+};
+const wait=setInterval(()=>{if(!mold.atlasReady)return;clearInterval(wait);app.render();window.ready=true;},20);
+</script></body></html>

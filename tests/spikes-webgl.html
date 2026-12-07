@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#403e34}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}},
+ data:{fields:{NumberField:Field,StringField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:720,backgroundColor:0x5c5b4b,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {SpikesBehavior}=await import('../scripts/behaviors/spikes-behavior.js');
+const {SpikesVisual}=await import('../scripts/visuals/spikes-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(SpikesBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+function tree(x,y,width,height,hole){return {bounds:{x,y,width,height},testPoint:p=>p.x>=x&&p.x<=x+width&&p.y>=y&&p.y<=y+height&&(!hole||Math.hypot(p.x-hole.x,p.y-hole.y)>hole.r)}};
+const bg=new PIXI.Graphics();app.stage.addChild(bg);bg.lineStyle(1,0x272b26,.5);for(let x=0;x<1000;x+=50)bg.moveTo(x,0).lineTo(x,720);for(let y=0;y<720;y+=50)bg.moveTo(0,y).lineTo(1000,y);
+window.visuals=[];
+for(const [x,spacing,label,hole] of [[45,.5,'Staggered · distance 0.5',{x:220,y:280,r:70}],[540,.8,'Synchronized · distance 0.8',null]]){
+ const t=tree(x,100,410,500,hole),v=new SpikesVisual({document:{polygonTree:t,elevation:{bottom:0}}},{system:{...defaults(),texture:'../assets/spikes/spikes-layers.png',spacing,staggered:spacing===.5,size:75}});
+ v.mount(app.stage);app.ticker.remove(v._ticker);visuals.push(v);
+ const outline=new PIXI.Graphics();outline.lineStyle(2,0xd9d3a7,.8).drawRect(x,100,410,500);if(hole)outline.drawCircle(hole.x,hole.y,hole.r);app.stage.addChild(outline);
+ const text=new PIXI.Text(label,{fontSize:18,fill:0xffffff});text.position.set(x,55);app.stage.addChild(text);
+}
+window.ready=false;
+for(let i=0;i<400&&!visuals.every(v=>v.mesh);i++)await new Promise(r=>setTimeout(r,25));
+if(!visuals.every(v=>v.mesh))throw new Error('Spikes atlas did not load');
+window.checkSpikes=()=>{
+ const v=visuals[1],read=()=>Array.from(app.renderer.extract.pixels(v.container)),set=phase=>{v.phase=phase;v.updateUniforms();return read();};
+ const down=set(0),half=set(.8/4.8/2),up=set(.8/4.8),late=set((.8+1)/4.8),rest=set(.9);
+ if(JSON.stringify(down)===JSON.stringify(up))throw new Error('No emergence');
+ if(JSON.stringify(half)===JSON.stringify(up)||JSON.stringify(half)===JSON.stringify(down))throw new Error('No intermediate emergence');
+ if(JSON.stringify(up)!==JSON.stringify(late))throw new Error('Extended phase changed');
+ if(JSON.stringify(rest)!==JSON.stringify(down))throw new Error('Sockets did not remain fixed during rest');
+ const mesh=v.mesh;v.config.animated=false;v.update(v.behavior);if(JSON.stringify(read())!==JSON.stringify(up))throw new Error('Static mode is not fully extended');
+ v.config.opacity=.4;v.update(v.behavior);if(!read().some((a,i)=>i%4===3&&a>0&&a<150))throw new Error('Opacity did not apply');
+ v.config.opacity=1;v.config.animated=true;v.update(v.behavior);app.ticker.remove(v._ticker);if(v.mesh!==mesh)throw new Error('Uniform update rebuilt geometry');
+ v.phase=.13;v.updateUniforms();visuals[0].phase=.26;visuals[0].updateUniforms();
+ return {emergence:true,intermediate:true,fixedSocket:true,hold:true,rest:true,staticMode:true,opacity:true,meshReuse:true};
+};
+app.render();window.ready=true;
+</script></body></html>

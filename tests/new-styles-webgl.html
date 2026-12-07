@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#171b20}canvas{display:block}</style></head><body>
+<script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="/node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+  constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+  update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+  constructor(region,Shader){
+    const points=[],holes=[];let count=0;
+    for(const node of region.document.polygonTree){if(node.isHole)holes.push(count);for(const p of node.path)points.push(p.x,p.y);count+=node.path.length;}
+    const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(points),2).addIndex(new Uint16Array(PIXI.utils.earcut(points,holes,2)));
+    super(geometry,new RegionMaterial(Shader));
+  }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{static validateJoint(){}}}},
+  canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1200,height:940,backgroundColor:0x171b20,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {WildThornsBehavior}=await import('/scripts/behaviors/wild-thorns-behavior.js');
+const {CrystalFrostBehavior}=await import('/scripts/behaviors/crystal-frost-behavior.js');
+const {ArcaneRunesBehavior}=await import('/scripts/behaviors/arcane-runes-behavior.js');
+const {BasaltLavaBehavior}=await import('/scripts/behaviors/basalt-lava-behavior.js');
+const {WildThornsVisual}=await import('/scripts/visuals/wild-thorns-visual.js');
+const {CrystalFrostVisual}=await import('/scripts/visuals/crystal-frost-visual.js');
+const {RunesVisual}=await import('/scripts/visuals/runes-visual.js');
+const {BasaltLavaVisual}=await import('/scripts/visuals/basalt-lava-visual.js');
+const ground=new PIXI.Graphics();app.stage.addChild(ground);
+for(let y=0;y<940;y+=48)for(let x=0;x<1200;x+=64){
+  const c=48+Math.floor((Math.sin(x*12.3+y*17.9)*.5+.5)*18);
+  const px=x+(y/48%2?32:0);ground.beginFill((c<<16)+((c+4)<<8)+(c+9)).drawRoundedRect(px+1,y+1,61,45,5).endFill();
+  ground.lineStyle(1,0x899093,.1).moveTo(px+5,y+4).lineTo(px+58,y+4);ground.lineStyle(0);
+}
+const inside=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(v=>({X:v.x,Y:v.y})))!==0;
+const shapes=[];
+function makeRegion(x,y){
+  const path=[[0,0],[490,0],[510,100],[480,160],[510,250],[510,340],[320,340],[300,310],[0,340]].map(([a,b])=>({x:x+a,y:y+b}));
+  const hole=Array.from({length:32},(_,i)=>({x:x+360+Math.cos(i*Math.PI/16)*35,y:y+105+Math.sin(i*Math.PI/16)*35}));
+  const tree={bounds:{x,y,width:510,height:340},area:510*340-Math.PI*35**2,
+    testPoint:p=>inside(p,path)&&!inside(p,hole),
+    *[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},
+    drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();}};
+  shapes.push({x,y,hole:{x:x+360,y:y+105}});return {document:{polygonTree:tree,elevation:{bottom:0}}};
+}
+const specs=[['WILD BRAMBLES',WildThornsBehavior,WildThornsVisual,45,95],['CRYSTAL FROST',CrystalFrostBehavior,CrystalFrostVisual,645,95],
+  ['ARCANE RUNES',ArcaneRunesBehavior,RunesVisual,45,555],['BASALT LAVA',BasaltLavaBehavior,BasaltLavaVisual,645,555]];
+const visuals=[];
+for(const [title,Model,Visual,x,y]of specs){
+  const d=Object.fromEntries(Object.entries(Model.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+  const v=new Visual(makeRegion(x,y),{system:d});v.mount(app.stage);if(v._ticker)app.ticker.remove(v._ticker);visuals.push(v);
+  const label=new PIXI.Text(title,{fontFamily:'sans-serif',fontSize:22,fontWeight:'600',letterSpacing:3,fill:0xe8dfce});label.position.set(x,y-48);app.stage.addChild(label);
+}
+window.visuals=visuals;window.app=app;window.shapes=shapes;
+for(let i=0;i<200&&(!visuals[0].mesh||!visuals[2].mesh);i++)await new Promise(r=>setTimeout(r,25));
+if(!visuals[0].mesh||!visuals[2].mesh)throw new Error('Bramble or rune atlas failed to load');
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+app.render();
+window.checkNewStyles=()=>{
+  const frame=PIXI.RenderTexture.create({width:1200,height:940});
+  const stage=()=>{app.renderer.render(app.stage,{renderTexture:frame});return app.renderer.extract.pixels(frame);},first=stage();
+  const at=(pixels,x,y)=>Array.from(pixels.slice((Math.round(y)*1200+Math.round(x))*4,(Math.round(y)*1200+Math.round(x))*4+4));
+  for(const v of visuals)v.container.visible=false;
+  const bare=stage();for(const v of visuals)v.container.visible=true;
+  // Brambles deliberately permit natural overhang. All shader/font effects leave holes empty.
+  for(let i=1;i<4;i++){
+    const s=shapes[i],h=s.hole;
+    if(at(first,h.x,h.y).join()!==at(bare,h.x,h.y).join())throw new Error('Hole filled by style '+i);
+    if(at(first,s.x+500,s.y+320+40).join()!==at(bare,s.x+500,s.y+360).join())throw new Error('Exterior changed by style '+i);
+  }
+  const [thorns,frost,runes,lava]=visuals;
+  const frostMesh=frost.container,lavaMesh=lava.container,runeMesh=runes.mesh,thornMesh=thorns.mesh;
+  const own=v=>Array.from(app.renderer.extract.pixels(v.container));
+  const before=own(lava);for(let i=0;i<40;i++)lava.animate(100);const after=own(lava);
+  let lavaChanged=0,rockStable=0,hot=0;
+  for(let i=0;i<after.length;i+=4){
+    if(after[i+3]!==before[i+3])throw new Error('Lava animation changed surface alpha');
+    if(Math.abs(after[i]-before[i])+Math.abs(after[i+1]-before[i+1])>3)lavaChanged++;
+    if(before[i]>80&&before[i]>before[i+2]*2)hot++;
+    if(before[i+3]>250&&before[i]<60&&Math.abs(after[i]-before[i])<2)rockStable++;
+  }
+  if(lavaChanged<100||rockStable<1000||hot<1000)throw new Error('Expected fixed dark basalt and animated hot channels');
+  lava.config.speed=0;lava.update(lava.behavior);const frozen=own(lava);lava.animate(100);
+  if(lava._ticker||frozen.join()!==own(lava).join())throw new Error('Lava freeze failed');
+  const frostFirst=own(frost);for(let i=0;i<30;i++)frost.animate(100);const frostNext=own(frost);
+  for(let i=3;i<frostFirst.length;i+=4)if(frostFirst[i]!==frostNext[i])throw new Error('Frost glints changed crystal silhouette');
+  frost.config.sparklesEnabled=false;frost.config.growthEnabled=true;frost.config.growthDuration=1;frost.update(frost.behavior);
+  if(own(frost).some((v,i)=>i%4===3&&v>0))throw new Error('Crystal growth did not begin clear');
+  for(let i=0;i<12;i++)frost.animate(100);
+  if(frost.progress!==1||frost._ticker)throw new Error('Crystal growth failed to stop');
+  frost.config.growthEnabled=false;frost.update(frost.behavior);
+  const palette=[thorns.config.color,thorns.config.color2,thorns.config.color3];
+  const leaves=pixels=>pixels.reduce((n,_,i)=>n+(i%4===0&&pixels[i+1]>pixels[i]*1.05&&pixels[i+1]>pixels[i+2]*1.1&&pixels[i+3]>80?1:0),0);
+  const leafBefore=leaves(own(thorns));Object.assign(thorns.config,{color:'#4433bb',color2:'#4433bb',color3:'#4433bb'});thorns.update(thorns.behavior);
+  const leafAfter=leaves(own(thorns));if(leafBefore<100||leafAfter<100)throw new Error('Natural leaves lost during bark tint');
+  [thorns.config.color,thorns.config.color2,thorns.config.color3]=palette;thorns.update(thorns.behavior);
+  if(runes.runeCount<12)throw new Error('Too few arcane glyphs');
+  runes.config.scrollEnabled=true;runes.update(runes.behavior);const positions=Array.from(runes.mesh.geometry.getBuffer('aVertexPosition').data);runes.animate(100);
+  if(positions.join()===Array.from(runes.mesh.geometry.getBuffer('aVertexPosition').data).join())throw new Error('Rune scroll failed');
+  runes.config.scrollEnabled=false;runes.update(runes.behavior);
+  if(frost.container!==frostMesh||lava.container!==lavaMesh||runes.mesh!==runeMesh||thorns.mesh!==thornMesh)throw new Error('Parameter edits rebuilt geometry');
+  const result={webgl:2,holes:true,exterior:true,lavaChanged,rockStable,hot,lavaFreeze:true,frostStable:true,frostGrowth:true,naturalLeaves:[leafBefore,leafAfter],arcaneGlyphs:runes.runeCount,runeScroll:true,resourceReuse:true};
+  frame.destroy(true);app.render();return result;
+};
+window.ready=true;
+</script></body></html>

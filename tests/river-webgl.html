@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+const originalFetch=window.fetch.bind(window);
+window.fetch=(path,...args)=>originalFetch(typeof path==='string'&&path.startsWith('modules/visual-regions/')?'../'+path.slice('modules/visual-regions/'.length):path,...args);
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={user:{isGM:true},settings:{get:()=>false},i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1100,height:850,backgroundColor:0x444736,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {RiverBehavior}=await import('../scripts/behaviors/river-behavior.js');
+const {RiverVisual}=await import('../scripts/visuals/river-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(RiverBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+const circle=(x,y,r)=>Array.from({length:40},(_,i)=>({x:x+Math.cos(i/40*Math.PI*2)*r,y:y+Math.sin(i/40*Math.PI*2)*r}));
+function makeTree(nodes){
+ const outer=nodes.filter(n=>!n.isHole).flatMap(n=>n.path),xs=outer.map(p=>p.x),ys=outer.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);
+ return {bounds:{x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y},area:nodes.reduce((sum,n)=>sum+Math.abs(ClipperLib.Clipper.Area(n.path.map(p=>({X:p.x,Y:p.y}))))*(n.isHole?-1:1),0),
+ *[Symbol.iterator](){yield*nodes;},
+ testPoint(p){let inside=false;for(const n of nodes)if(ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},n.path.map(p=>({X:p.x,Y:p.y})))!==0)inside=!inside;return inside;},
+ drawShape(g){for(const n of nodes){if(n.isHole)g.beginHole();g.drawPolygon(n.path.flatMap(p=>[p.x,p.y]));if(n.isHole)g.endHole();}},
+ sampleInterior(){const p={x:x+30,y:y+30};return this.testPoint(p)?p:outer[0];}};
+}
+const center=Array.from({length:100},(_,i)=>{const y=110+i*6.4;return {X:Math.round((810+120*Math.sin((y-110)/640*Math.PI*2))*100),Y:Math.round(y*100)};});
+const offset=new ClipperLib.ClipperOffset(2,30),curved=[];offset.AddPath(center,ClipperLib.JoinType.jtRound,ClipperLib.EndType.etOpenRound);offset.Execute(curved,6500);
+const sets=[{name:'Interior origin · map transparency',nodes:[{path:rect(30,90,470,170),isHole:false}],inlet:'custom',origin:{x:265,y:175}},
+{name:'Elbow + island',nodes:[{path:[{x:30,y:390},{x:500,y:390},{x:500,y:550},{x:190,y:550},{x:190,y:760},{x:30,y:760}],isHole:false},{path:circle(350,470,28),isHole:true}],inlet:'right'},
+{name:'Curved · flowmap',nodes:[{path:curved[0].map(p=>({x:p.X/100,y:p.Y/100})),isHole:false}],inlet:'top'}];
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<850;y+=50)for(let x=0;x<1100;x+=50)bg.beginFill(((x+y)/50)%2?0x514f41:0x898571).drawRect(x,y,50,50).endFill();
+window.visuals=[];
+for(const s of sets){
+ const tree=makeTree(s.nodes),d={...defaults(),bedTextureEnabled:false,inlet:s.inlet,inletX:s.origin?.x??0,inletY:s.origin?.y??0,mappingQuality:'high'};
+ const v=new RiverVisual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);visuals.push(v);
+ const label=new PIXI.Text(s.name,{fontSize:18,fill:0xe0e6cd});label.position.set(tree.bounds.x,tree.bounds.y-32);app.stage.addChild(label);
+}
+window.Hooks={listeners:new Map(),on(name,fn){this.listeners.set(fn,name);},off(name,fn){this.listeners.delete(fn);}};
+window.ui={notifications:{warnings:[],warn(message){this.warnings.push(message);}}};
+canvas.canvasCoordinatesFromClient=p=>{
+ const rect=app.view.getBoundingClientRect();return app.stage.toLocal(new PIXI.Point((p.x-rect.left)*app.screen.width/rect.width,(p.y-rect.top)*app.screen.height/rect.height));
+};
+const {pickFlowOrigin}=await import('../scripts/sheets/flow-origin-picker.js');
+window.startOriginPick=()=>{window.pickResult=undefined;window.pickAbort=new AbortController();pickFlowOrigin(visuals[1].region.document.polygonTree,pickAbort.signal).then(result=>window.pickResult=result);};
+window.canvasClickCount=0;document.addEventListener('pointerdown',event=>{if(event.target===app.view)window.canvasClickCount++;},true);
+window.pointOnScreen=(x,y)=>{const p=app.stage.toGlobal(new PIXI.Point(x,y)),r=app.view.getBoundingClientRect();return {x:r.left+p.x/app.screen.width*r.width,y:r.top+p.y/app.screen.height*r.height};};
+window.checkRiver=()=>{
+ const read=v=>Array.from(app.renderer.extract.pixels(v.surface)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const straight=visuals[0],island=visuals[1];
+ const d=straight.config,field=straight.field,at=x=>Math.floor((175-field.bounds.y)/field.cell)*field.width+Math.floor((x-field.bounds.x)/field.cell);
+ if(field.vx[at(100)]>-.9||field.vx[at(400)]<.9)throw new Error('Interior origin did not diverge');
+ const water=read(straight),pixel=(60*470+70)*4,a=water[pixel+3]/255;if(Math.abs(a-.52)>.01)throw new Error('Clarity did not produce actual alpha');
+ const stage=()=>Array.from(app.renderer.extract.pixels(app.stage)),before=stage();straight.surface.visible=false;const background=stage();straight.surface.visible=true;
+ const world=(150*1100+100)*4;for(let channel=0;channel<3;channel++){const expected=water[pixel+channel]*a+background[world+channel]*(1-a);if(Math.abs(expected-before[world+channel])>2)throw new Error('Incorrect source-over blending');}
+ d.clarity=0;straight.update(straight.behavior);if(read(straight)[pixel+3]!==255)throw new Error('Clarity 0 not opaque');d.clarity=1;straight.update(straight.behavior);if(Math.abs(read(straight)[pixel+3]-51)>1)throw new Error('Clarity 1 alpha wrong');d.opacity=0;straight.update(straight.behavior);if(read(straight).some((v,i)=>i%4===3&&v>0))throw new Error('Opacity 0 not clear');d.opacity=1;d.clarity=.6;straight.update(straight.behavior);
+ const foam=read(island);island.config.foamEnabled=false;island.config.obstacleRipplesEnabled=false;island.update(island.behavior);const plain=read(island);let near=0,far=0;
+ for(let y=0;y<370;y++)for(let x=0;x<470;x++){const i=(y*470+x)*4;if(foam[i]===plain[i]&&foam[i+1]===plain[i+1]&&foam[i+2]===plain[i+2]&&foam[i+3]===plain[i+3])continue;const distance=Math.hypot(x+30-350,y+390-470)-28;if(distance<85)near++;else far++;}
+ if(near<100||far>5)throw new Error('Obstacle effects were not localized');
+ island.config.foamEnabled=true;island.update(island.behavior);const foamOnly=read(island);let opaqueFoam=0;
+ for(let i=0;i<plain.length;i+=4)if(foamOnly[i+3]>plain[i+3]+10&&foamOnly[i]+foamOnly[i+1]+foamOnly[i+2]>plain[i]+plain[i+1]+plain[i+2]+50)opaqueFoam++;
+ if(opaqueFoam<100)throw new Error('Foam alone is not visible');island.config.foamEnabled=false;
+ island.config.obstacleRipplesEnabled=true;island.update(island.behavior);if(same(plain,read(island)))throw new Error('Independent obstacle ripples missing');island.config.foamEnabled=true;island.update(island.behavior);
+ const first=read(island);island.animate(100);if(same(first,read(island)))throw new Error('Surface did not move');island.config.flowSpeed=0;island.update(island.behavior);const frozen=read(island);island.animate(100);if(!same(frozen,read(island)))throw new Error('Water did not freeze');island.config.flowSpeed=.45;island.update(island.behavior);
+ return {actualAlpha:a,sourceOver:true,opaqueAndClear:true,nearObstaclePixels:near,opaqueFoamPixels:opaqueFoam,unrelatedPixels:far,independentRipples:true,movement:true,pause:true,interiorSource:true};
+};
+window.ready=false;
+for(let i=0;i<400&&!visuals.every(v=>v.surface.shader.uniforms.uSurfaceReady);i++)await new Promise(resolve=>setTimeout(resolve,25));
+if(!visuals.every(v=>v.surface.shader.uniforms.uSurfaceReady))throw new Error('River normal map did not load');
+if(app.renderer.context.webGLVersion!==2)throw new Error('WebGL2 required');
+app.render();window.ready=true;
+</script></body></html>

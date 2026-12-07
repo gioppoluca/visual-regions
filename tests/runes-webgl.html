@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#161b20}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+window.foundry={canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}}}};
+const app=new PIXI.Application({width:1100,height:700,backgroundColor:0x161b20,antialias:true,resolution:1});document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {runeFonts}=await import('../scripts/visuals/runes/fonts.js');
+runeFonts.register('preview',{label:'Alcarin preview',image:'../assets/runes/alcarin/atlas.png',metadata:'../assets/runes/alcarin/atlas.json',characters:Array.from({length:47},(_,i)=>0xe000+i)});
+runeFonts.register('preview-noto',{label:'Noto Sans Runic',image:'../assets/runes/noto-runic/atlas.png',metadata:'../assets/runes/noto-runic/atlas.json',characters:Array.from({length:89},(_,i)=>0x16a0+i)});
+const {RunesVisual}=await import('../scripts/visuals/runes-visual.js');
+const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+function makeTree(nodes){return {*[Symbol.iterator](){yield*nodes;},testPoint(p){let inside=false;for(const n of nodes)if(ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},n.path.map(p=>({X:p.x,Y:p.y})))!==0)inside=!inside;return inside;},drawShape(g){for(const n of nodes){if(n.isHole)g.beginHole();g.drawPolygon(n.path.flatMap(p=>[p.x,p.y]));if(n.isHole)g.endHole();}}};}
+const background=new PIXI.Graphics();app.stage.addChild(background);background.lineStyle(1,0x33404b,0.5);for(let x=0;x<1100;x+=50)background.moveTo(x,0).lineTo(x,700);for(let y=0;y<700;y+=50)background.moveTo(0,y).lineTo(1100,y);
+const sets=[{name:'Alcarin · Rounded + hole',font:'preview',nodes:[{path:rect(30,55,470,570),isHole:false},{path:rect(175,245,180,180),isHole:true}],corners:'round',includeHoles:true,color:'#60cfff'},
+{name:'Noto Runic · Sharp / concave',font:'preview-noto',nodes:[{path:[{x:555,y:55},{x:1060,y:55},{x:1060,y:280},{x:830,y:280},{x:830,y:625},{x:555,y:625}],isHole:false}],corners:'sharp',includeHoles:false,color:'#ffc16a'}];
+window.visuals=[];
+for(const s of sets){const tree=makeTree(s.nodes);background.lineStyle(2,0x647581,0.7);tree.drawShape(background);const d={font:s.font,color:s.color,opacity:1,inset:32,runeSize:32,spacing:3,includeHoles:s.includeHoles,corners:s.corners,glow:1.4,glowWidth:0.8,animation:'steady',animationSpeed:0.2,surfaceAboveTokens:false,linesEnabled:true,lineDistance:23,lineWidth:1,scrollEnabled:true,scrollSpeed:20};const v=new RunesVisual({document:{elevation:{bottom:0},polygonTree:tree}},{system:d});v.mount(app.stage);visuals.push(v);const title=new PIXI.Text(s.name,{fontSize:18,fill:0xabbec9});title.position.set(s.nodes[0].path[0].x,18);app.stage.addChild(title);}
+window.ready=false;
+for(let i=0;i<200&&!visuals.every(v=>v.runeCount>0);i++)await new Promise(resolve=>setTimeout(resolve,25));
+if(!visuals.every(v=>v.runeCount>0))throw new Error("Font load or geometry failed");
+if(app.renderer.context.webGLVersion!==2)throw new Error("WebGL2 required");
+app.render();
+window.checks=visuals.map(v=>{
+ const pixels=app.renderer.extract.pixels(v.container);let visible=0;
+ for(let i=3;i<pixels.length;i+=4)if(pixels[i]>64)visible++;
+ if(visible<100)throw new Error("Shader compiled no visible runes");
+ return {glyphs:v.runeCount,visiblePixels:visible};
+});
+window.motionChecks=visuals.map(v=>{
+ const originalTravel=v.travel,geometry=v.mesh.geometry,first=Array.from(geometry.getBuffer('aVertexPosition').data);
+ const lines=JSON.stringify(v.lines.geometry.graphicsData.map(d=>d.shape.points));
+ v.animate(100);
+ if(v.mesh.geometry!==geometry)throw new Error("Scroll replaced the mesh");
+ if(JSON.stringify(first)===JSON.stringify(Array.from(geometry.getBuffer('aVertexPosition').data)))throw new Error("Runes did not move");
+ if(lines!==JSON.stringify(v.lines.geometry.graphicsData.map(d=>d.shape.points)))throw new Error("Lines moved with runes");
+ v.config.scrollSpeed=0;const travel=v.travel;v.animate(100);
+ if(v.travel!==travel)throw new Error("Zero speed did not pause");
+ v.config.scrollSpeed=-20;v.animate(100);
+ if(Math.abs(v.travel-originalTravel)>0.00001)throw new Error("Reverse did not return to original travel");
+ return {moves:true,stableMesh:true,stationaryLines:true,pause:true,reverse:true};
+});
+for(let i=0;i<100;i++)for(const v of visuals){v.config.scrollSpeed=30;v.animate(16);}
+app.render();
+window.ready=true;
+</script></body></html>

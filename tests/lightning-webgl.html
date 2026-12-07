@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],indices=[];let group=null;const groups=[];
+  for(const node of region.document.polygonTree){if(!node.isHole){group={flat:[],holes:[]};groups.push(group);}else group.holes.push(group.flat.length/2);for(const p of node.path)group.flat.push(p.x,p.y);}
+  for(const g of groups){const start=flat.length/2;indices.push(...PIXI.utils.earcut(g.flat,g.holes,2).map(i=>i+start));flat.push(...g.flat);}
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field,SchemaField:Field,ArrayField:class extends Field{constructor(element,options){super(options);}}},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:480,height:360,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const {LightningBehavior}=await import('../scripts/behaviors/lightning-behavior.js');const {LightningVisual}=await import('../scripts/visuals/lightning-visual.js');
+const d=Object.fromEntries(Object.entries(LightningBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));d.flicker=0;d.rate=1;
+const bg=new PIXI.Graphics();bg.sortLayer=0;app.stage.addChild(bg);for(let y=0;y<360;y+=40)for(let x=0;x<480;x+=40)bg.beginFill(((x+y)/40)%2?0x514d40:0x625e4f).drawRect(x,y,40,40).endFill();
+const path=[{x:40,y:80},{x:420,y:80},{x:420,y:320},{x:320,y:320},{x:320,y:180},{x:40,y:180}],hole=[{x:360,y:120},{x:400,y:120},{x:400,y:160},{x:360,y:160}],island=Array.from({length:24},(_,i)=>({x:90+Math.cos(i/24*Math.PI*2)*30,y:260+Math.sin(i/24*Math.PI*2)*30}));
+const contains=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(p=>({X:p.x,Y:p.y})))!==0;
+const tree={bounds:{x:40,y:80,width:380,height:240},area:380*100+100*140-1600+Math.PI*900,*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};yield{path:island,isHole:false};},testPoint:p=>(contains(p,path)&&!contains(p,hole))||contains(p,island),sampleInterior(){for(let i=0;i<10000;i++){const p={x:40+Math.random()*380,y:80+Math.random()*240};if(this.testPoint(p))return p;}}};
+const v=new LightningVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics().beginFill(0x753a24).lineStyle(2,0xe2c37f).drawCircle(370,265,20).endFill();token.sortLayer=700;app.stage.addChild(token);const text=new PIXI.Text('Lightning · Boundary paths + hole routing',{fontSize:18,fill:0xefecdf});text.position.set(40,35);text.sortLayer=1000;app.stage.addChild(text);app.stage.sortChildren=()=>app.stage.children.sort((a,b)=>(a.sortLayer??0)-(b.sortLayer??0));app.stage.sortChildren();
+function pixels(root){const rt=PIXI.RenderTexture.create({width:480,height:360});app.renderer.render(root,{renderTexture:rt,clear:true});const out=Array.from(app.renderer.extract.pixels(rt));rt.destroy(true);return out;}
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+window.checkLightning=()=>{
+ const display=v.container,mesh=v.container;
+ const {samplePath}=window.pathHelpers;
+ const event=(a,b,seed)=>{const route=v.events.router.path(a,b);if(!route)throw Error('Missing detour');return {a,b,route,base:samplePath(route,v.events.router),seed,age:.12,time:.2,duration:1};};
+ const examples=()=>[event({x:40,y:130},{x:420,y:130},19),event({x:370,y:180},{x:370,y:320},7),event({x:60,y:260},{x:120,y:260},31)];
+ v.events.events=examples();if(v.events.events[0].route.length<3)throw Error('No hole detour');
+ const sync=()=>v.syncPaths();sync();const first=pixels(display);
+ for(const e of v.events.events){for(const endpoint of [e.a,e.b]){let hit=false;for(let y=Math.max(0,Math.floor(endpoint.y)-2);y<Math.min(360,endpoint.y+3);y++)for(let x=Math.max(0,Math.floor(endpoint.x)-2);x<Math.min(480,endpoint.x+3);x++)if(first[(y*480+x)*4+3]>1)hit=true;if(!hit)throw Error('Endpoint faded before boundary');}}
+ let visible=0,partial=0;for(let i=3;i<first.length;i+=4){if(first[i]>1)visible++;if(first[i]>1&&first[i]<254)partial++;}if(visible<100||partial<100)throw Error('Missing transparent filaments');
+ for(let y=0;y<360;y++)for(let x=0;x<480;x++)if(!tree.testPoint({x:x+.5,y:y+.5})&&first[(y*480+x)*4+3]>1)throw Error('Outside or hole pixel');
+ let island=0;for(let y=245;y<275;y++)for(let x=65;x<115;x++)if(first[(y*480+x)*4+3]>1)island++;if(!island)throw Error('Missing disconnected island');
+ v.events.events.forEach(e=>e.time+=.7);sync();if(same(first,pixels(display)))throw Error('No shape evolution');
+ const before=v.events.events;d.color='#ff8000';v.update(v.behavior);if(v.events.events!==before||v.container!==mesh)throw Error('Material changes rebuilt layout');const orange=pixels(display);if(same(first,orange))throw Error('Color ineffective');
+ d.speed=0;d.flicker=0;v.update(v.behavior);const time=v.events.events[0].time,paused=pixels(display);v.animate(10);if(v.events.events[0].time!==time||!same(paused,pixels(display)))throw Error('Shape pause ineffective');
+ const scene=pixels(app.stage);v.surfaceRoot.visible=false;const ground=pixels(app.stage);v.surfaceRoot.visible=true;let tokenHits=0;for(let y=255;y<275;y++)for(let x=360;x<380;x++){const i=(y*480+x)*4;if(scene.slice(i,i+4).join()!==ground.slice(i,i+4).join())tokenHits++;}if(tokenHits<5)throw Error('Not above token');
+ d.opacity=0;v.update(v.behavior);if(pixels(display).some((n,i)=>i%4===3&&n))throw Error('Opacity zero not transparent');
+ d.opacity=.85;d.color='#334dcc';v.update(v.behavior);d.rate=0;v.update(v.behavior);if(v.events.events.length||v._ticker||pixels(display).some((n,i)=>i%4===3&&n))throw Error('Disable failed');
+ d.rate=1;v.update(v.behavior);v.events.events=examples();sync();app.ticker.remove(v._ticker);app.render();
+ return {visiblePixels:visible,translucentPixels:partial,islandPixels:island,tokenHits,holes:true,outside:true,boundaryEndpoints:true,holeDetour:true,animation:true,color:true,shapePause:true,materialReuse:true,zeroOpacity:true,disable:true};
+};
+window.checkLightningUI=async()=>{
+ foundry.applications={sheets:{RegionBehaviorConfig:class{async minimize(){this.minimized=true;}async maximize(){this.minimized=false;}close(){this.rendered=false;} _processFormData(event,form,data){return data;}}}};
+ const {LightningConfig}=await import('../scripts/sheets/lightning-config.js');
+ const form=document.createElement('form');form.style.display='none';form.innerHTML='<input name="name" value="unsaved name"><input name="system.color" value="#ff8000"><input name="system.anchors" value="[]"><select name="system.placement"><option value="border">border</option><option value="anchors">anchors</option></select><table><tbody data-lightning-anchors></tbody></table>';
+ document.body.append(form);const sheet=new LightningConfig();sheet.form=form;sheet.isEditable=true;sheet.rendered=true;sheet.document={parent:{polygonTree:tree,parent:{id:'scene'}},system:{toObject:()=>({...d,anchors:[]})}};
+ canvas.ready=true;canvas.scene={id:'scene'};canvas.controls=app.stage.addChild(new PIXI.Container());canvas.canvasCoordinatesFromClient=p=>p;window.Hooks={on(){},off(){}};window.ui={notifications:{warn(){},info(){}}};
+ const pointer=(type,x,y)=>{const event=new Event(type,{cancelable:true});for(const [key,value]of Object.entries({target:app.view,button:0,pointerId:1,clientX:x,clientY:y}))Object.defineProperty(event,key,{value});window.dispatchEvent(event);};
+ const click=(x,y)=>{pointer('pointerdown',x,y);pointer('pointerup',x,y);};
+ const key=value=>{const event=new Event('keydown',{cancelable:true});Object.defineProperty(event,'key',{value});window.dispatchEvent(event);};
+ const begin=sheet.pickAnchors();await Promise.resolve();click(40,130);click(420,130);key('Enter');await begin;
+ if(sheet.readAnchors().length!==2||form.querySelectorAll('tbody tr').length!==2||form.elements.namedItem('system.placement').value!=='anchors')throw Error('Multi-point draft/list failed');
+ if(form.elements.namedItem('name').value!=='unsaved name'||form.elements.namedItem('system.color').value!=='#ff8000'||sheet.minimized)throw Error('Picker lost unsaved form state');
+ const move=sheet.pickAnchors(0);await Promise.resolve();click(40,160);await move;if(sheet.readAnchors()[0].y!==160)throw Error('Move action failed');
+ const before=form.elements.namedItem('system.anchors').value,cancel=sheet.pickAnchors();await Promise.resolve();click(370,300);key('Escape');await cancel;if(form.elements.namedItem('system.anchors').value!==before)throw Error('Esc committed draft');
+ const buttons=form.querySelectorAll('[data-action="removeLightningAnchor"]');LightningConfig.DEFAULT_OPTIONS.actions.removeLightningAnchor.call(sheet,null,buttons[0]);if(sheet.readAnchors().length!==1||form.querySelectorAll('tbody tr').length!==1)throw Error('Dynamic remove action failed');
+ sheet.isEditable=false;const count=canvas.controls.children.length;await sheet.pickAnchors();if(canvas.controls.children.length!==count)throw Error('Read-only picker opened');sheet.isEditable=true;
+ const closing=sheet.pickAnchors();await Promise.resolve();sheet.close();await closing;if(canvas.controls.children.length||app.view.style.cursor==='crosshair')throw Error('Closing sheet leaked picker');
+ canvas.controls.destroy({children:true});form.remove();return {multiDraft:true,move:true,remove:true,esc:true,preservesUnsaved:true,readOnly:true,closeCleanup:true};
+};
+window.pathHelpers=await import('../scripts/visuals/lightning/path-noise.js');app.render();window.ready=true;
+</script></body></html>

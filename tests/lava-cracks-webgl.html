@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:800,backgroundColor:0x585644,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+const {LavaCracksBehavior}=await import('../scripts/behaviors/lava-cracks-behavior.js');const {LavaCracksVisual}=await import('../scripts/visuals/lava-cracks-visual.js');
+const defaults=()=>Object.fromEntries(Object.entries(LavaCracksBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+// A stationary high-contrast ground fixture makes accidental background replacement visible.
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<800;y+=50)for(let x=0;x<1000;x+=50)bg.beginFill(((x+y)/50)%2?0x66614c:0x77715c).drawRect(x,y,50,50).endFill();
+for(let y=30;y<750;y+=65)for(let x=20;x<950;x+=75){bg.lineStyle(1,0x353424,.4).moveTo(x,y).lineTo(x+24,y+12).lineTo(x+38,y+7);}
+window.background=bg;
+const path=[{x:70,y:110},{x:930,y:110},{x:930,y:690},{x:580,y:690},{x:580,y:580},{x:70,y:580}],hole=Array.from({length:40},(_,i)=>({x:750+Math.cos(i/40*Math.PI*2)*65,y:300+Math.sin(i/40*Math.PI*2)*65}));
+const tree={*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};}};
+const d={...defaults()},v=new LavaCracksVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics();token.beginFill(0x293d71).lineStyle(4,0xc0ad58).drawCircle(500,350,45).endFill();token.beginFill(0xd0b263).drawPolygon([477,375,500,312,523,375,500,361]).endFill();app.stage.addChild(token);window.token=token;
+const text=new PIXI.Text('Lava cracks · stationary ground, walls and fractures',{fontSize:21,fill:0xefecdf});text.position.set(70,50);app.stage.addChild(text);
+window.checkCracks=()=>{
+ const read=()=>Array.from(app.renderer.extract.pixels(v.container)),first=read(),mesh=v.container;let drawn=0,clear=0;for(let i=3;i<first.length;i+=4){if(first[i]>10)drawn++;else clear++;}
+ if(drawn<100||clear<drawn)throw new Error('No narrow transparent fracture network');
+ v.animate(100);const later=read();let moved=0;for(let i=0;i<first.length;i+=4){if(first[i+3]!==later[i+3])throw new Error('Crack shape changed with time');if(first[i]!==later[i]||first[i+1]!==later[i+1]||first[i+2]!==later[i+2])moved++;}if(moved<100)throw new Error('Lava did not move');
+ d.speed=0;v.update(v.behavior);const frozen=read();if(v._ticker)throw new Error('Pause retained ticker');v.animate(100);if(JSON.stringify(frozen)!==JSON.stringify(read()))throw new Error('Pause changed material');
+ d.depth=0;v.update(v.behavior);const shallow=read();d.depth=1;v.update(v.behavior);const deep=read();let walls=0;for(let i=0;i<shallow.length;i+=4)if(shallow[i]!==deep[i])walls++;if(walls<100)throw new Error('Depth had no effect');
+ d.lightAngle=45;v.update(v.behavior);if(JSON.stringify(deep)===JSON.stringify(read()))throw new Error('Light direction had no effect');
+ d.seed=2147483647;v.update(v.behavior);if(JSON.stringify(read())===JSON.stringify(deep))throw new Error('Seed had no effect');
+ d.opacity=.4;v.update(v.behavior);if(!read().some((a,i)=>i%4===3&&a>0&&a<150))throw new Error('Opacity failed');if(v.container!==mesh)throw new Error('Settings rebuilt geometry');
+ d.opacity=1;d.seed=1;d.depth=.65;d.lightAngle=225;d.speed=.08;v.update(v.behavior);app.ticker.remove(v._ticker);
+ // Sample the final scene: transparent solid ground, Region cutout and hole are unchanged.
+ const stage=()=>Array.from(app.renderer.extract.pixels(app.stage));app.render();const before=stage();v.container.visible=false;const ground=stage();v.container.visible=true;
+ const at=(x,y)=>(y*1000+x)*4;
+ for(const [x,y]of [[750,300],[300,650],[30,400]]){const i=at(x,y);if(before.slice(i,i+4).join()!==ground.slice(i,i+4).join())throw new Error('Region hole/outside overwritten');}
+ let intact=0;
+ for(let y=150;y<550;y+=17)for(let x=100;x<900;x+=19){
+   const local=((y-110)*860+x-70)*4;
+   if(first[local+3]!==0)continue;const i=at(x,y);
+   if(before.slice(i,i+4).join()!==ground.slice(i,i+4).join())throw new Error('Intact ground changed');intact++;
+ }
+ if(intact<100)throw new Error('Too few intact ground samples');
+ const tokenCenter=at(500,350);if(before.slice(tokenCenter,tokenCenter+4).join()!==ground.slice(tokenCenter,tokenCenter+4).join())throw new Error('Token was painted over');
+ return {drawn,clear,moved,walls,intact,staticFractures:true,pause:true,depth:true,light:true,seed:true,opacity:true,meshReuse:true,holes:true,tokenAbove:true};
+};
+app.render();window.ready=true;
+</script></body></html>

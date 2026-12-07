@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#272c27}canvas{display:block}</style></head><body>
+<script src="../node_modules/pixi.js/dist/pixi.min.js"></script>
+<script src="../node_modules/clipper-lib/clipper.js"></script>
+<script type="module">
+class Field{constructor(options){this.options=options;}}
+class RegionMaterial extends PIXI.MeshMaterial{
+ constructor(Shader){super(PIXI.Texture.WHITE,{program:PIXI.Program.from(Shader._createVertexShader(),Shader._createFragmentShader()),uniforms:Shader.defaultUniforms});}
+ update(){super.update();this.uniforms.tintAlpha=[this.alpha,this.alpha,this.alpha,this.alpha];}
+}
+class RegionMesh extends PIXI.Mesh{
+ constructor(region,Shader){
+  const flat=[],holes=[];let offset=0;
+  for(const n of region.document.polygonTree){if(n.isHole)holes.push(offset);for(const p of n.path)flat.push(p.x,p.y);offset+=n.path.length;}
+  const indices=PIXI.utils.earcut(flat,holes,2);
+  const geometry=new PIXI.Geometry().addAttribute('aVertexPosition',new Float32Array(flat),2).addIndex(new Uint16Array(indices));
+  super(geometry,new RegionMaterial(Shader));
+ }
+}
+window.foundry={data:{fields:{StringField:Field,NumberField:Field,BooleanField:Field,FilePathField:Field},regionBehaviors:{RegionBehaviorType:class{}}},
+ canvas:{primary:{PrimaryCanvasParticleContainer:PIXI.Container},groups:{PrimaryCanvasGroup:{SORT_LAYERS:{TOKENS:700}}},rendering:{shaders:{RegionShader:class{static get defaultUniforms(){return {tintAlpha:[1,1,1,1]};}}}},placeables:{regions:{RegionMesh}}}};
+window.game={i18n:{localize:k=>k,format:k=>k}};
+const app=new PIXI.Application({width:1000,height:800,backgroundColor:0x514d40,antialias:true,resolution:1});app.stop();document.body.appendChild(app.view);
+window.canvas={grid:{size:100},app,primary:app.stage};
+
+const {FireBehavior}=await import('../scripts/behaviors/fire-behavior.js');const {FireVisual}=await import('../scripts/visuals/fire-visual.js');
+const d=Object.fromEntries(Object.entries(FireBehavior.defineSchema()).map(([k,v])=>[k,v.options.initial]));
+const bg=new PIXI.Graphics();app.stage.addChild(bg);for(let y=0;y<800;y+=50)for(let x=0;x<1000;x+=50)bg.beginFill(((x+y)/50)%2?0x514d40:0x625e4f).drawRect(x,y,50,50).endFill();
+const path=[{x:70,y:110},{x:930,y:110},{x:930,y:690},{x:580,y:690},{x:580,y:580},{x:70,y:580}],hole=Array.from({length:40},(_,i)=>({x:750+Math.cos(i/40*Math.PI*2)*65,y:270+Math.sin(i/40*Math.PI*2)*65}));
+const pointIn=(p,path)=>ClipperLib.Clipper.PointInPolygon({X:p.x,Y:p.y},path.map(p=>({X:p.x,Y:p.y})))!==0;
+const tree={bounds:{x:70,y:110,width:860,height:580},area:860*470+350*110-Math.PI*65*65,*[Symbol.iterator](){yield{path,isHole:false};yield{path:hole,isHole:true};},testPoint:p=>pointIn(p,path)&&!pointIn(p,hole),
+ drawShape(g){g.drawPolygon(path.flatMap(p=>[p.x,p.y]));g.beginHole();g.drawPolygon(hole.flatMap(p=>[p.x,p.y]));g.endHole();},
+ sampleInterior(){for(let i=0;i<10000;i++){const p={x:70+Math.random()*860,y:110+Math.random()*580};if(this.testPoint(p))return p;}}};
+const v=new FireVisual({document:{polygonTree:tree,elevation:{bottom:0}}},{system:d});v.mount(app.stage);app.ticker.remove(v._ticker);window.visual=v;
+const token=new PIXI.Graphics().beginFill(0x243b59).lineStyle(4,0xc0ad58).drawCircle(500,350,48).endFill();token.beginFill(0xd0b263).drawPolygon([477,375,500,312,523,375,500,361]).endFill();app.stage.addChildAt(token,app.stage.getChildIndex(v.particlesRoot));
+const text=new PIXI.Text('Fire · top-down combustion and animated tongues',{fontSize:23,fill:0xefecdf});text.position.set(70,50);app.stage.addChild(text);
+function pixels(root){const rt=PIXI.RenderTexture.create({width:1000,height:800});app.renderer.render(root,{renderTexture:rt,clear:true});const out=Array.from(app.renderer.extract.pixels(rt));rt.destroy(true);return out;}
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+window.checkFire=()=>{
+ const ground=v.ground,lower=v.flames.lower,upper=v.flames.upper,field=v.boundaryTexture,first=pixels(v.container),beforeUpper=pixels(v.particlesContainer);
+ for(let i=0;i<20;i++)v.animate(100);const later=pixels(v.container),afterUpper=pixels(v.particlesContainer);let movement=0;for(let i=0;i<first.length;i+=4)if(first[i]!==later[i]||first[i+3]!==later[i+3])movement++;
+ if(movement<1000||same(beforeUpper,afterUpper))throw Error('Missing fire motion');
+ d.speed=0;v.update(v.behavior);const paused=pixels(v.container),pausedUpper=pixels(v.particlesContainer);v.animate(100);if(!same(paused,pixels(v.container))||!same(pausedUpper,pixels(v.particlesContainer))||v._ticker)throw Error('Pause failed');
+ d.groundEnabled=false;v.update(v.behavior);const flames=pixels(v.particlesContainer);d.lowColor='#150060';d.bodyColor='#3045ff';d.coreColor='#bcecff';v.update(v.behavior);if(same(flames,pixels(v.particlesContainer)))throw Error('Palette ineffective');
+ if(v.ground!==ground||v.flames.lower!==lower||v.flames.upper!==upper||v.boundaryTexture!==field)throw Error('Appearance rebuilt resources');
+ d.lowColor='#d92b00';d.bodyColor='#ff7d0a';d.coreColor='#fff2a1';d.groundEnabled=true;d.upperFraction=1;v.update(v.behavior);const allAbove=pixels(app.stage);d.upperFraction=0;v.update(v.behavior);const allBelow=pixels(app.stage);let tokenHits=0;
+ for(let y=325;y<375;y+=3)for(let x=475;x<525;x+=3){if(Math.hypot(x-500,y-350)>30)continue;const i=(y*1000+x)*4;if(allAbove.slice(i,i+4).join()!==allBelow.slice(i,i+4).join())tokenHits++;}if(tokenHits<5)throw Error('No flames over token');
+ v.surfaceRoot.visible=v.particlesRoot.visible=false;const background=pixels(app.stage);v.surfaceRoot.visible=v.particlesRoot.visible=true;
+ for(const [x,y]of [[750,270],[300,650],[30,400]]){const i=(y*1000+x)*4;if(allBelow.slice(i,i+4).join()!==background.slice(i,i+4).join())throw Error('Hole/cutout/outside painted');}
+ d.groundEnabled=false;d.upperFraction=1;d.overflow=.75;d.flameDensity=6;d.minSize=d.maxSize=1.5;v.update(v.behavior);const spill=pixels(v.particlesContainer);let outside=0;
+ for(let y=80;y<720;y++)for(let x=40;x<960;x++){const i=(y*1000+x)*4;if(!tree.testPoint({x:x+.5,y:y+.5})&&spill[i+3]>1)outside++;}if(outside<5)throw Error('No soft overflow');
+ d.overflow=0;v.update(v.behavior);const contained=pixels(v.particlesContainer);let containedOutside=0;for(let y=80;y<720;y++)for(let x=40;x<960;x++){const i=(y*1000+x)*4;if(!tree.testPoint({x:x+.5,y:y+.5})&&contained[i+3]>1)containedOutside++;}if(containedOutside!==0)throw Error('Zero overflow leaked '+containedOutside);
+ d.opacity=0;v.update(v.behavior);for(const root of [v.container,v.particlesContainer])if(pixels(root).some((n,i)=>i%4===3&&n))throw Error('Opacity zero not clear');
+ d.opacity=1;d.groundEnabled=false;d.flamesEnabled=false;d.embersEnabled=true;d.embersDensity=2;v.update(v.behavior);const embers=pixels(v.particlesContainer);if(!embers.some((n,i)=>i%4===3&&n>0))throw Error('No independent embers');
+ d.embersEnabled=false;v.update(v.behavior);if(pixels(v.particlesContainer).some((n,i)=>i%4===3&&n))throw Error('Disabled embers remain');
+ d.groundEnabled=d.flamesEnabled=true;d.embersDensity=.4;d.upperFraction=.6;d.overflow=.15;d.flameDensity=2.4;d.minSize=.55;d.maxSize=1.1;d.speed=1;v.update(v.behavior);app.ticker.remove(v._ticker);app.render();
+ return {movementPixels:movement,pause:true,palette:true,reuse:true,tokenHits,holes:true,outside,containedOutside,zeroOpacity:true,independentEmbers:true,flames:v.flames.patches.length};
+};
+window.checkFireSmoke=async()=>{
+ const flame=v.flames.lower,fireField=v.boundaryTexture;d.smokeEnabled=true;v.update(v.behavior);
+ for(let i=0;i<200&&(!v.smoke.lower?.banks.mesh||!v.smoke.upper?.banks.mesh);i++)await new Promise(r=>setTimeout(r,20));
+ if(!v.smoke.lower?.banks.mesh||!v.smoke.upper?.banks.mesh)throw Error('Missing smoke banks');
+ const lower=v.smoke.lower,upper=v.smoke.upper,texture=v.smoke.texture;
+ const first=pixels(upper.root);if(!first.some((n,i)=>i%4===3&&n>0))throw Error('No visible smoke');
+ for(let i=0;i<30;i++)v.animate(100);if(same(first,pixels(upper.root)))throw Error('Smoke does not evolve');
+ d.speed=0;v.update(v.behavior);const paused=pixels(upper.root);v.animate(100);if(!same(paused,pixels(upper.root)))throw Error('Global pause failed');
+ d.speed=1;d.smokeSpeed=0;v.update(v.behavior);v.animate(100);if(!same(paused,pixels(upper.root)))throw Error('Smoke pause failed');
+ d.smokeColor='#5599cc';v.update(v.behavior);if(same(paused,pixels(upper.root)))throw Error('Smoke color ineffective');
+ if(v.smoke.upper!==upper||v.smoke.texture!==texture||v.flames.lower!==flame||v.boundaryTexture!==fireField)throw Error('Smoke appearance rebuilt resources or fire');
+ const smoke=pixels(upper.root);for(const [x,y]of [[750,270],[300,650],[30,400]])if(smoke[(y*1000+x)*4+3])throw Error('Smoke painted hole/outside');
+ d.smokeLowerOpacity=0;v.update(v.behavior);if(pixels(lower.root).some((n,i)=>i%4===3&&n))throw Error('Lower opacity zero failed');
+ d.intensity=0;d.smokeSpeed=.6;v.update(v.behavior);if(!pixels(upper.root).some((n,i)=>i%4===3&&n))throw Error('Fire intensity disabled independent smoke');
+ d.smokeEnabled=false;v.update(v.behavior);if(v.smoke.lower||texture.baseTexture)throw Error('Disabled smoke retained resources');
+ if(v.flames.lower!==flame||v.boundaryTexture!==fireField)throw Error('Disabling smoke rebuilt fire');
+ d.intensity=.85;d.smokeEnabled=true;d.smokeLowerOpacity=.2;d.smokeColor='#77736d';v.update(v.behavior);app.ticker.remove(v._ticker);app.render();
+ return {visible:true,animated:true,globalPause:true,smokePause:true,color:true,resourceReuse:true,holes:true,independentLayers:true,independentIntensity:true,cleanup:true};
+};
+const wait=setInterval(()=>{if(!v.flames.lower)return;clearInterval(wait);app.render();window.ready=true;},20);
+</script></body></html>
